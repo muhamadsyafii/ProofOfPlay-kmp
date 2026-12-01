@@ -1,0 +1,353 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "3e7b3cba8009ee5dafc58e1578f82682",
+    "entities": [
+      {
+        "tableName": "pop_outbox",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `eventId` TEXT NOT NULL, `destination` TEXT NOT NULL DEFAULT 'CLOUD', `playSessionId` TEXT NOT NULL, `playbackToken` TEXT NOT NULL, `eventType` TEXT NOT NULL, `endReason` TEXT, `mediaType` TEXT NOT NULL, `scheduleId` INTEGER NOT NULL, `displayId` INTEGER NOT NULL, `layoutId` INTEGER NOT NULL, `mediaId` TEXT NOT NULL, `widgetId` INTEGER NOT NULL, `regionId` TEXT NOT NULL, `tag` TEXT NOT NULL, `occurredAtEpochMs` INTEGER NOT NULL, `durationMs` INTEGER NOT NULL, `plannedDurationMs` INTEGER, `uploadStatus` TEXT NOT NULL, `batchId` TEXT, `attemptCount` INTEGER NOT NULL, `nextRetryAtEpochMs` INTEGER, `leaseExpiresAtEpochMs` INTEGER, `lastError` TEXT, `enqueuedAtEpochMs` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "eventId",
+            "columnName": "eventId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destination",
+            "columnName": "destination",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'CLOUD'"
+          },
+          {
+            "fieldPath": "playSessionId",
+            "columnName": "playSessionId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "playbackToken",
+            "columnName": "playbackToken",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "eventType",
+            "columnName": "eventType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "endReason",
+            "columnName": "endReason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "mediaType",
+            "columnName": "mediaType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scheduleId",
+            "columnName": "scheduleId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayId",
+            "columnName": "displayId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "layoutId",
+            "columnName": "layoutId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaId",
+            "columnName": "mediaId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "widgetId",
+            "columnName": "widgetId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "regionId",
+            "columnName": "regionId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tag",
+            "columnName": "tag",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "occurredAtEpochMs",
+            "columnName": "occurredAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "durationMs",
+            "columnName": "durationMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plannedDurationMs",
+            "columnName": "plannedDurationMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "uploadStatus",
+            "columnName": "uploadStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "batchId",
+            "columnName": "batchId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "attemptCount",
+            "columnName": "attemptCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nextRetryAtEpochMs",
+            "columnName": "nextRetryAtEpochMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "leaseExpiresAtEpochMs",
+            "columnName": "leaseExpiresAtEpochMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastError",
+            "columnName": "lastError",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "enqueuedAtEpochMs",
+            "columnName": "enqueuedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_pop_outbox_eventId_destination",
+            "unique": true,
+            "columnNames": [
+              "eventId",
+              "destination"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_pop_outbox_eventId_destination` ON `${TABLE_NAME}` (`eventId`, `destination`)"
+          },
+          {
+            "name": "index_pop_outbox_playSessionId",
+            "unique": false,
+            "columnNames": [
+              "playSessionId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pop_outbox_playSessionId` ON `${TABLE_NAME}` (`playSessionId`)"
+          },
+          {
+            "name": "index_pop_outbox_playbackToken",
+            "unique": false,
+            "columnNames": [
+              "playbackToken"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pop_outbox_playbackToken` ON `${TABLE_NAME}` (`playbackToken`)"
+          },
+          {
+            "name": "index_pop_outbox_destination_uploadStatus_nextRetryAtEpochMs_id",
+            "unique": false,
+            "columnNames": [
+              "destination",
+              "uploadStatus",
+              "nextRetryAtEpochMs",
+              "id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pop_outbox_destination_uploadStatus_nextRetryAtEpochMs_id` ON `${TABLE_NAME}` (`destination`, `uploadStatus`, `nextRetryAtEpochMs`, `id`)"
+          },
+          {
+            "name": "index_pop_outbox_destination_batchId_uploadStatus",
+            "unique": false,
+            "columnNames": [
+              "destination",
+              "batchId",
+              "uploadStatus"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pop_outbox_destination_batchId_uploadStatus` ON `${TABLE_NAME}` (`destination`, `batchId`, `uploadStatus`)"
+          },
+          {
+            "name": "index_pop_outbox_destination_leaseExpiresAtEpochMs",
+            "unique": false,
+            "columnNames": [
+              "destination",
+              "leaseExpiresAtEpochMs"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pop_outbox_destination_leaseExpiresAtEpochMs` ON `${TABLE_NAME}` (`destination`, `leaseExpiresAtEpochMs`)"
+          }
+        ]
+      },
+      {
+        "tableName": "pop_active_session",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`playbackToken` TEXT NOT NULL, `playSessionId` TEXT NOT NULL, `mediaType` TEXT NOT NULL, `scheduleId` INTEGER NOT NULL, `displayId` INTEGER NOT NULL, `layoutId` INTEGER NOT NULL, `mediaId` TEXT NOT NULL, `widgetId` INTEGER NOT NULL, `regionId` TEXT NOT NULL, `tag` TEXT NOT NULL, `startedAtEpochMs` INTEGER NOT NULL, `lastResumedAtEpochMs` INTEGER, `accumulatedDurationMs` INTEGER NOT NULL, `plannedDurationMs` INTEGER, `playbackState` TEXT NOT NULL, PRIMARY KEY(`playbackToken`))",
+        "fields": [
+          {
+            "fieldPath": "playbackToken",
+            "columnName": "playbackToken",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "playSessionId",
+            "columnName": "playSessionId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaType",
+            "columnName": "mediaType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scheduleId",
+            "columnName": "scheduleId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayId",
+            "columnName": "displayId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "layoutId",
+            "columnName": "layoutId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaId",
+            "columnName": "mediaId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "widgetId",
+            "columnName": "widgetId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "regionId",
+            "columnName": "regionId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tag",
+            "columnName": "tag",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startedAtEpochMs",
+            "columnName": "startedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastResumedAtEpochMs",
+            "columnName": "lastResumedAtEpochMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "accumulatedDurationMs",
+            "columnName": "accumulatedDurationMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plannedDurationMs",
+            "columnName": "plannedDurationMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "playbackState",
+            "columnName": "playbackState",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "playbackToken"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_pop_active_session_playSessionId",
+            "unique": true,
+            "columnNames": [
+              "playSessionId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_pop_active_session_playSessionId` ON `${TABLE_NAME}` (`playSessionId`)"
+          },
+          {
+            "name": "index_pop_active_session_regionId",
+            "unique": false,
+            "columnNames": [
+              "regionId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pop_active_session_regionId` ON `${TABLE_NAME}` (`regionId`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3e7b3cba8009ee5dafc58e1578f82682')"
+    ]
+  }
+}

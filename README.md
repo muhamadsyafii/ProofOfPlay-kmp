@@ -1,145 +1,180 @@
 # Proof of Play KMP
 
-Proof of Play KMP adalah proyek Kotlin Multiplatform untuk membangun library pencatatan dan pengiriman **Proof of Play (POP)**. Tujuannya adalah menyediakan logika POP yang dapat dipakai ulang oleh aplikasi Android berbasis XML, Jetpack Compose, dan Compose Multiplatform tanpa mewajibkan aplikasi pemakai menggunakan UI tertentu.
+Library Kotlin Multiplatform tanpa UI untuk mencatat dan mengirim **Proof of Play (POP) V2**. Modul library dapat dipanggil dari Android Kotlin dengan layout XML, Jetpack Compose, Compose Multiplatform, atau aplikasi Kotlin Multiplatform lain yang menargetkan Android atau desktop JVM.
 
-> **Status: fondasi proyek.** Repository ini saat ini masih berisi aplikasi contoh dari Kotlin Multiplatform Wizard. Pencatatan event POP, antrean offline, pengiriman ke server, dan API `init` **belum diimplementasikan**. Contoh konfigurasi POP di bawah adalah rancangan API, bukan kode yang sudah dapat dijalankan.
+> **Status:** implementasi Android/JVM tersedia di modul `:proof-of-play`. Build JVM dan Android serta tes JVM dijalankan selama pengembangan. Library belum dipublikasikan ke Maven Central dan belum diuji dengan server produksi atau perangkat Android fisik.
 
-## Target platform
+## Kemampuan
 
-| Aplikasi pemakai | Target library | Rencana dukungan |
+- Mencatat event `START` dan `END` beserta alasan akhir playback dan durasi aktual.
+- Menyimpan event serta sesi aktif dalam Room/SQLite sebelum mencoba upload. Sesi yang tertinggal setelah proses berhenti ditutup sebagai `PROCESS_RESTARTED` saat inisialisasi berikutnya.
+- Mengirim batch POP V2 (maksimal 50 event) ke Cloud dan/atau Local dengan antrean serta acknowledgement terpisah. Event yang sama menggunakan `event_id` yang sama pada kedua tujuan.
+- Mempertahankan `batch_id` untuk pengiriman ulang, menghormati `Retry-After`, dan mengarantina payload yang ditolak secara permanen.
+- Menggunakan WorkManager di Android dan loop rekonsiliasi coroutine di desktop JVM.
+- Menerima semua alamat server dan credential pada runtime. Tidak ada base URL, provision key, atau token bawaan dalam binary library.
+
+Library tidak memutar media, menentukan kapan playback dimulai, maupun menyediakan komponen UI. Aplikasi pemakai mengirim event sesuai kejadian pada player miliknya.
+
+## Dukungan platform
+
+| Pemakai | Target library | Status |
 | --- | --- | --- |
-| Android Kotlin dengan layout XML | Android | Ya; integrasi dari kode Kotlin, tanpa ketergantungan pada UI Compose |
-| Android dengan Jetpack Compose | Android | Ya; menggunakan API POP yang sama |
-| Compose Multiplatform pada Android | Android | Ya |
-| Compose Multiplatform pada desktop | JVM | Ya |
-| Proyek Kotlin Multiplatform tanpa shared UI | Android atau JVM | Ya, pada target yang tersedia |
-| iOS, Web, dan target KMP lain | Belum dikonfigurasi | Belum didukung |
+| Android Kotlin + XML | Android | Didukung melalui API Kotlin biasa |
+| Android + Jetpack Compose | Android | Didukung melalui API yang sama |
+| Compose Multiplatform Android | Android | Didukung |
+| Compose Multiplatform desktop | JVM | Didukung |
+| KMP tanpa shared UI | Android/JVM | Didukung pada target tersebut |
+| iOS, Web, Native lain | — | Belum ada target dan implementasi |
 
-Saat ini Gradle hanya mendeklarasikan target **Android** dan **JVM**. KMP adalah cara berbagi kode antarplatform; dukungan pada suatu platform tetap memerlukan target Gradle, dependensi, dan implementasi platform yang sesuai.
+Android mensyaratkan `minSdk 24`. Modul `:proof-of-play` tidak memakai Compose, sehingga aplikasi XML tidak perlu menambahkan Compose untuk menggunakan POP. Modul ini merupakan library KMP; aplikasi Android dan desktop menghasilkan artefak target masing-masing.
 
-## Kondisi repository saat ini
-
-Proyek dibuat dengan Kotlin Multiplatform Wizard dan memiliki tiga modul:
+## Struktur repository
 
 ```text
 ProofOfPlayKmp/
-├── androidApp/   # aplikasi contoh Android dari wizard
-├── desktopApp/   # aplikasi contoh desktop JVM dari wizard
-└── shared/       # modul KMP Android/JVM; calon tempat library POP
-    └── src/
-        ├── commonMain/       # kode yang digunakan kedua target
-        ├── androidMain/      # implementasi khusus Android
-        ├── jvmMain/          # implementasi khusus desktop JVM
-        ├── commonTest/
-        ├── androidHostTest/
-        └── jvmTest/
+├── build-logic/             # convention plugin untuk konfigurasi build library
+├── gradle/                  # version catalog dan Gradle wrapper
+├── proof-of-play/
+│   ├── build.gradle.kts     # menerapkan com.apex.proofofplay.library
+│   ├── schemas/             # skema Room yang dilacak Git
+│   └── src/
+│       ├── commonMain/      # API, outbox, transport, dan logika delivery
+│       ├── androidMain/     # WorkManager, Room Android, HTTP OkHttp
+│       ├── jvmMain/         # scheduler desktop, Room JVM, HTTP CIO
+│       ├── commonTest/
+│       └── jvmTest/
+└── LICENSE                 # MIT
 ```
 
-`shared` saat ini masih berisi layar Compose dan kelas `Greeting` bawaan wizard. `androidApp` dan `desktopApp` dipakai untuk menjalankan contoh tersebut. Keduanya **bukan** artefak POP yang akan dipasang oleh aplikasi lain. Tes yang ada juga masih tes contoh wizard, belum memverifikasi perilaku POP.
+Konfigurasi plugin, versi, dan dependensi terpusat di `build-logic` dan `gradle/libs.versions.toml`. Source library tidak bergantung pada project DSS Player atau aplikasi contoh wizard.
 
-Konfigurasi awal yang tercatat di proyek: Kotlin **2.4.21**, Gradle wrapper **9.5.1**, Android Gradle Plugin **9.1.1**, Android `minSdk` **24**, dan `compileSdk` **37**. Versi ini mengikuti berkas Gradle yang ada; kebutuhan kompatibilitas aplikasi pemakai akan ditinjau saat library mulai diimplementasikan.
+## Parameter `init`
 
-## Menjalankan proyek awal
+`ProofOfPlayConfig` menerima:
 
-Siapkan JDK yang kompatibel dengan Gradle/Android Gradle Plugin yang tercantum di proyek, Android SDK Platform 37 untuk build Android, serta Android Studio atau IntelliJ IDEA untuk bekerja dengan KMP. Gunakan Gradle wrapper yang disertakan, sehingga tidak perlu memasang Gradle secara terpisah.
+| Parameter | Wajib | Keterangan |
+| --- | --- | --- |
+| `deviceId` | Ya | ID perangkat, 1–128 karakter tanpa spasi di awal/akhir; dipakai pada header dan body batch |
+| `appVersion` | Ya | Versi aplikasi pemakai yang masuk ke payload batch |
+| `cloud` | Salah satu tujuan | `CloudEndpoint(baseUrl, credentials)`; hanya HTTPS |
+| `local` | Salah satu tujuan | `LocalEndpoint(baseUrl)`; hanya loopback dan tanpa token |
 
-Pada Linux/macOS, jalankan perintah dari root proyek:
+Minimal satu dari `cloud` atau `local` harus diisi. `baseUrl` adalah alamat dasar server; jangan sertakan `/v1/pop/batches` atau `/v1/pop/auth/token`. Query, fragment, dan credential di dalam URL ditolak.
 
-```bash
-./gradlew :androidApp:assembleDebug
-./gradlew :desktopApp:run
-```
+Credential Cloud dipilih melalui salah satu dari:
 
-Untuk hot reload aplikasi contoh desktop:
+- `CloudCredentials.ProvisionKey(key)`: library meminta token perangkat melalui `POST /v1/pop/auth/token`, lalu memakai token tersebut untuk batch.
+- `CloudCredentials.DeviceToken(token)`: aplikasi sudah mempunyai token perangkat dan memberikannya langsung.
 
-```bash
-./gradlew :desktopApp:hotRun --auto
-```
+Local mengikuti kontrak FA Vision Client saat ini: `POST /v1/pop/batches` tanpa bearer token, hanya ke `localhost`, `127.0.0.1`, atau alamat loopback IPv6. `127.0.0.1` menunjuk ke perangkat yang menjalankan library. Library sengaja menolak alamat LAN untuk Local tanpa autentikasi.
 
-Pada Windows, ganti `./gradlew` dengan `gradlew.bat`. Perintah di atas hanya membangun atau menjalankan **aplikasi contoh wizard**; keberhasilannya belum membuktikan fungsi POP.
+Parameter platform pada `init`:
 
-Tes contoh yang tersedia dapat dijalankan dengan:
+- Android: `context`, `config`, dan `credentialStore` opsional.
+- Desktop JVM: `baseDirectory` absolut, `config`, dan `credentialStore` opsional.
 
-```bash
-./gradlew :shared:testAndroidHostTest
-./gradlew :shared:jvmTest
-```
+`credentialStore` bawaan hanya menyimpan token dalam memori proses. Jika ingin memakai ulang token setelah restart, aplikasi dapat menyediakan implementasi `PopCredentialStore` yang menyimpan token secara aman. Provision key tidak ditulis oleh library ke database. Aplikasi harus memanggil `init` lagi pada setiap proses baru; pada Android, lakukan dari startup `Application` agar pekerjaan WorkManager dapat mengakses konfigurasi runtime. `init` adalah fungsi `suspend`; jalankan dari coroutine milik aplikasi, bukan dengan memblokir thread utama untuk menunggu jaringan.
 
-Tes Android host berjalan di host tanpa perangkat Android. Belum ada tes integrasi server POP maupun tes pada perangkat Android.
+Inisialisasi Android kedua kali dengan konfigurasi berbeda dalam proses yang sama ditolak. Untuk mengganti URL atau credential, panggil `AndroidProofOfPlay.shutdown()` lalu `init` kembali; event yang belum terkirim tetap ada di penyimpanan perangkat tersebut.
 
-## Rancangan library POP
+### Contoh Android (XML atau Compose)
 
-Rancangan berikut menjadi arah pengembangan dan dapat disesuaikan setelah kontrak API serta kebutuhan aplikasi pemakai dipastikan.
-
-### Tanggung jawab library
-
-1. Menerima peristiwa pemutaran dari aplikasi pemakai, seperti media mulai, selesai, dilewati, atau gagal.
-2. Menyimpan peristiwa secara persisten sebelum pengiriman agar data tetap ada saat jaringan terputus atau proses aplikasi berhenti.
-3. Mengirim batch ke tujuan **Cloud** dan/atau **Local** yang diaktifkan oleh aplikasi pemakai.
-4. Mengelola pengiriman ulang, hasil penerimaan server, dan status antrean tanpa membuat event ganda.
-5. Menyediakan API umum yang tidak bergantung pada XML, Jetpack Compose, atau Compose Multiplatform UI.
-
-Aplikasi pemakai tetap bertanggung jawab atas pemutar media, deteksi transisi playback, identitas perangkat dan konten, serta pemberian konfigurasi server. Library tidak membuat layar player atau menentukan kapan sebuah media benar-benar telah diputar.
-
-### Konfigurasi saat inisialisasi
-
-**Rancangan API — belum tersedia di source code:**
+Panggil dari coroutine pada startup aplikasi. `cloudUrl`, `provisionKey`, dan `deviceId` dalam contoh ini harus berasal dari konfigurasi aplikasi Anda; jangan hardcode nilai produksi di repository publik.
 
 ```kotlin
-ProofOfPlay.init(
-    cloudBaseUrl = "https://pop.example.com",
-    localBaseUrl = "http://192.168.1.10:8787",
-    // identitas perangkat dan kebutuhan autentikasi akan ditetapkan
-    // bersama kontrak API POP
+val pop = AndroidProofOfPlay.init(
+    context = applicationContext,
+    config = ProofOfPlayConfig(
+        deviceId = deviceId,
+        appVersion = BuildConfig.VERSION_NAME,
+        cloud = CloudEndpoint(
+            baseUrl = cloudUrl,
+            credentials = CloudCredentials.ProvisionKey(provisionKey),
+        ),
+        local = LocalEndpoint("http://127.0.0.1:7777"), // opsional
+    ),
 )
 ```
 
-Prinsip konfigurasi yang direncanakan:
+Jika hanya memakai Cloud, hilangkan `local`. Jika token sudah tersedia, ganti credential menjadi `CloudCredentials.DeviceToken(token)`. Untuk hanya memakai Local pada desktop atau perangkat yang menjalankan server POP sendiri, hilangkan `cloud`.
 
-- Library **tidak menyertakan base URL Cloud atau Local bawaan**. Semua alamat diberikan oleh aplikasi pemakai saat inisialisasi.
-- Cloud dan Local dapat diaktifkan secara terpisah; minimal satu tujuan harus aktif.
-- Input adalah **base URL**, bukan path endpoint POP. Path endpoint akan dikelola oleh library sesuai kontrak API yang dipilih.
-- URL perlu divalidasi, dan konfigurasi yang dibutuhkan pekerjaan latar belakang harus tetap tersedia setelah proses aplikasi dimulai ulang.
-- API publik pada `commonMain` menerima konfigurasi lintas platform. Kebutuhan Android seperti `Context` dan WorkManager berada pada implementasi atau facade Android.
+### Contoh desktop JVM
 
-`127.0.0.1` pada Android selalu menunjuk ke **perangkat Android itu sendiri**. Jika server Local berjalan pada mesin lain di jaringan, aplikasi harus memberikan alamat yang dapat dijangkau perangkat Android, misalnya alamat LAN. Aturan autentikasi, penggunaan HTTP pada jaringan lokal, dan perilaku ketika URL berubah akan diputuskan sebelum API ini difinalkan.
-
-### Alur pemakaian yang dituju
-
-```text
-Aplikasi pemakai
-    ├── init(konfigurasi Cloud/Local)
-    ├── recordStart(metadata playback)
-    └── recordEnd(hasil playback)
-                 │
-                 ▼
-          Penyimpanan lokal
-                 │
-                 ▼
-       Pengirim Cloud/Local
-                 │
-                 ▼
-       Status ACK dan antrean
+```kotlin
+val pop = DesktopProofOfPlay.init(
+    baseDirectory = appDataDirectory.absolutePath,
+    config = ProofOfPlayConfig(
+        deviceId = deviceId,
+        appVersion = appVersion,
+        local = LocalEndpoint("http://127.0.0.1:7777"),
+    ),
+)
 ```
 
-Nama fungsi dan bentuk data pada diagram adalah **rancangan**, bukan janji API yang sudah tersedia. Integrasi aplikasi XML maupun Compose nantinya memanggil API library dari kode Kotlin ketika player menghasilkan event playback.
+### Mencatat playback
 
-## Pekerjaan berikutnya
+Kode pemutar, baik pada XML maupun Compose, memanggil API yang sama:
 
-- [ ] Menetapkan kontrak payload, endpoint, autentikasi, dan respons server POP.
-- [ ] Menentukan perilaku Cloud dan Local, termasuk apakah keduanya menerima event dan token yang sama.
-- [ ] Memisahkan logika POP tanpa UI dari contoh Compose pada modul `shared`.
-- [ ] Membuat API inisialisasi dan pencatatan yang dapat digunakan aplikasi Android XML, Compose, dan KMP Android/JVM.
-- [ ] Menambahkan penyimpanan event, antrean offline, pengiriman, retry, dan observasi status.
-- [ ] Membuat contoh integrasi untuk Android XML, Android Compose, dan desktop JVM.
-- [ ] Menambahkan tes perilaku POP serta panduan publikasi dan konsumsi library.
+```kotlin
+pop.recordStart(
+    PlaybackStartedInput(
+        playbackToken = playbackId, // unik untuk satu pemutaran aktif
+        mediaType = "VIDEO",
+        contentId = contentId,     // string; tidak harus berupa angka
+        occurredAtEpochMs = startTimeMillis,
+        displayId = displayId,     // ID numerik positif; 0 berarti tidak dikirim
+    ),
+)
 
-## Publikasi dan keamanan
+pop.recordEnd(
+    PlaybackEndedInput(
+        playbackToken = playbackId,
+        reason = PlaybackEndReason.COMPLETED,
+        occurredAtEpochMs = endTimeMillis,
+    ),
+)
+```
 
-Library ini **belum dipublikasikan** sebagai dependency Maven atau AAR. Instruksi pemasangan dengan koordinat dependency akan ditambahkan setelah artefak dan proses rilis tersedia. Jangan memakai nomor versi aplikasi contoh (`1.0`) sebagai versi rilis library.
+`recordStart` dan `recordEnd` adalah fungsi `suspend`. `playbackToken` harus sama pada START dan END. Parameter `contentId` wajib tidak kosong. ID opsional seperti `displayId`, `scheduleId`, `layoutId`, dan `widgetId` dikirim hanya jika positif. `queueSnapshot()` memberi jumlah `pending`, `inFlight`, `authBlocked`, dan `quarantined`. `clearLocalData()` menghapus event dan sesi perangkat ini jika aplikasi memang meminta reset. Panggil `close()` pada desktop saat aplikasi berhenti, atau `AndroidProofOfPlay.shutdown()` bila Android sengaja menghentikan layanan POP; kedua metode penutupan itu tetap mempertahankan data outbox.
 
-Jangan menaruh token perangkat, provision key, atau URL privat beserta kredensialnya di README atau source yang akan dipublikasikan. `local.properties` sudah diabaikan oleh `.gitignore`; nilai rahasia untuk build dan pengujian perlu disediakan melalui konfigurasi lokal atau secret CI. Library akan dirancang agar kredensial tidak masuk ke log dan event tersimpan tidak berisi rahasia yang tidak diperlukan.
+## Pengiriman dan penyimpanan
+
+Payload memakai `payload_version = 2`, `X-Device-Id` sama dengan `device_id` dalam body, dan path endpoint tetap. Cloud mengirim `Authorization: Bearer <token>`; Local tidak mengirim header Authorization. Batch dihapus dari outbox untuk suatu tujuan hanya setelah respons `200`/`202` berisi `batch_id` dan `accepted` yang cocok. Kegagalan sementara diulang, kesalahan autentikasi diblokir, dan payload invalid dikarantina.
+
+Database disimpan di direktori milik aplikasi, dipisahkan berdasarkan hash SHA-256 dari `deviceId` agar event perangkat lama tidak terkirim sebagai perangkat baru. Library tidak menyimpan credential di tabel POP. Pada Android, HTTP Local tanpa TLS mungkin memerlukan pengaturan *cleartext traffic* pada aplikasi pemakai; library tidak mengubah kebijakan jaringan aplikasi.
+
+## Build dan tes
+
+Gunakan JDK dan Android SDK yang kompatibel dengan versi di `gradle/libs.versions.toml` (saat ini Kotlin 2.3.20, Gradle 9.1.0, AGP 9.0.1, `compileSdk 36`). Gradle wrapper sudah tersedia. Aplikasi pemakai perlu compiler Kotlin yang dapat membaca metadata Kotlin 2.3; kompatibilitas perlu diuji pada versi Kotlin aplikasi target.
+
+```bash
+./gradlew :proof-of-play:jvmTest
+./gradlew :proof-of-play:compileAndroidMain
+./gradlew :proof-of-play:publishToMavenLocal
+```
+
+Pada Windows, gunakan `gradlew.bat`. Tes JVM mencakup outbox, mapping payload, transport, autentikasi, dan integrasi terhadap server loopback lokal. Build Android memverifikasi source Android, tetapi tes pada perangkat Android serta pengiriman ke server produksi tetap diperlukan sebelum rilis.
+
+## Memakai dari project lain
+
+Modul Gradle bernama `:proof-of-play` dan package API utamanya `com.apex.proofofplay`. **Publikasi Maven lokal** tersedia untuk mencoba library dari repository terpisah. Perintah `publishToMavenLocal` menghasilkan root KMP metadata, AAR Android, dan JAR JVM dengan versi awal `0.1.0-SNAPSHOT`.
+
+Pada project pemakai, tambahkan `mavenLocal()` ke daftar repository dan dependency berikut:
+
+```kotlin
+implementation("com.apex.proofofplay:proof-of-play:0.1.0-SNAPSHOT")
+```
+
+Pada aplikasi Android XML/Jetpack Compose, dependency ini dipasang di modul aplikasi Android. Pada aplikasi KMP, pasang pada source set yang hanya menargetkan Android/JVM; library belum memiliki varian iOS atau Web. Versi dapat diganti saat build dengan `-PpopVersion=...` untuk uji lokal. **Belum ada rilis Maven Central atau artefak versi stabil**; pengguna lain belum dapat mengambil dependency ini dari internet. Untuk pengembangan dalam satu Gradle build, gunakan `implementation(project(":proof-of-play"))` setelah modul disertakan dalam `settings.gradle.kts`.
+
+## Keamanan dan batasan
+
+- Jangan menaruh provision key atau token produksi di source, dokumentasi, log, atau berkas yang di-commit. Memberikan provision key kepada aplikasi klien tetap memungkinkan key diekstrak dari proses atau binary; server harus membatasi hak dan laju provisioning.
+- Gunakan HTTPS untuk Cloud. Local tanpa autentikasi hanya boleh diakses melalui loopback pada perangkat yang sama.
+- Inisialisasi Android dari `Application` pada setiap proses baru. Worker akan mencoba ulang jika aplikasi belum menyediakan konfigurasi runtime.
+- Library belum memberi UI untuk melihat atau memulihkan batch yang dikarantina. Statusnya tersedia melalui `queueSnapshot()`.
+- Kontrak POP V2 dan contoh server produksi masih perlu diverifikasi secara end-to-end sebelum rilis stabil.
 
 ## Lisensi
 
-Belum ada berkas lisensi di repository ini. Ketentuan penggunaan dan kontribusi perlu ditetapkan sebelum library dibuka untuk penggunaan publik.
+MIT. Lihat [LICENSE](LICENSE). Header source mencantumkan Muhamad Syafii sebagai pemegang hak cipta dan `SPDX-License-Identifier: MIT`.

@@ -5,6 +5,15 @@
 xcuserdata
 !src/**/build/
 local.properties
+.env
+.env.*
+!.env.example
+secrets.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
 .idea
 .DS_Store
 captures
