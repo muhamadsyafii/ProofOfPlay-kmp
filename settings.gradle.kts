@@ -33,3 +33,6 @@ plugins {
 }
 
 include(":proof-of-play")
+include(":shared")
+include(":androidApp")
+include(":desktopApp")

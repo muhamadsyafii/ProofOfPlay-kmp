@@ -34,6 +34,9 @@ Android mensyaratkan `minSdk 24`. Modul `:proof-of-play` tidak memakai Compose, 
 ProofOfPlayKmp/
 ├── build-logic/             # convention plugin untuk konfigurasi build library
 ├── gradle/                  # version catalog dan Gradle wrapper
+├── androidApp/              # aplikasi contoh Android dari wizard KMP
+├── desktopApp/              # aplikasi contoh desktop dari wizard KMP
+├── shared/                  # UI Compose bersama untuk kedua aplikasi contoh
 ├── proof-of-play/
 │   ├── build.gradle.kts     # menerapkan com.apex.proofofplay.library
 │   ├── schemas/             # skema Room yang dilacak Git
@@ -46,7 +49,7 @@ ProofOfPlayKmp/
 └── LICENSE                 # MIT
 ```
 
-Konfigurasi plugin, versi, dan dependensi terpusat di `build-logic` dan `gradle/libs.versions.toml`. Source library tidak bergantung pada project DSS Player atau aplikasi contoh wizard.
+Konfigurasi plugin library terpusat di `build-logic`, sedangkan versi dan dependensi ada di `gradle/libs.versions.toml`. `androidApp` dan `desktopApp` memakai UI dari `shared`. Ketiga modul contoh tersebut terpisah dari `proof-of-play`; source library tidak bergantung pada aplikasi contoh atau project DSS Player. Aplikasi contoh belum menyediakan credential POP atau mengirim event playback.
 
 ## Parameter `init`
 
@@ -151,6 +154,8 @@ Gunakan JDK dan Android SDK yang kompatibel dengan versi di `gradle/libs.version
 ./gradlew :proof-of-play:jvmTest
 ./gradlew :proof-of-play:compileAndroidMain
 ./gradlew :proof-of-play:publishToMavenLocal
+./gradlew :androidApp:assembleDebug
+./gradlew :desktopApp:classes
 ```
 
 Pada Windows, gunakan `gradlew.bat`. Tes JVM mencakup outbox, mapping payload, transport, autentikasi, dan integrasi terhadap server loopback lokal. Build Android memverifikasi source Android, tetapi tes pada perangkat Android serta pengiriman ke server produksi tetap diperlukan sebelum rilis.
