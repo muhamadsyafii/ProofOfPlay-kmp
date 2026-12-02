@@ -82,4 +82,33 @@ class ProofOfPlayTokenManagerTest {
         client.close()
     }
 
+    @Test
+    fun invalidStoredTokenIsReplacedBeforeCloudDelivery() = runTest {
+        var requests = 0
+        val client = HttpClient(
+            MockEngine {
+                requests += 1
+                respond(
+                    content = """{"device_id":"device-1","token":"valid-token"}""",
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json")
+                )
+            }
+        ) {
+            configureProofOfPlayHttpClient()
+        }
+        val store = InMemoryPopCredentialStore("device-1", "bad token")
+        val environment = FakeProofOfPlayEnvironment(provisionKey = "provision-secret")
+        val manager = ProofOfPlayTokenManager(
+            store,
+            PopTokenTransport(client, environment),
+            environment
+        )
+
+        assertEquals(ProofOfPlayProvisioningResult.READY, manager.ensure("device-1"))
+        assertEquals(1, requests)
+        assertEquals("valid-token", store.token)
+        client.close()
+    }
+
 }

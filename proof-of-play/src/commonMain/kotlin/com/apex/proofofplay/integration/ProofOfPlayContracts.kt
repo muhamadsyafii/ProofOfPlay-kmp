@@ -7,6 +7,7 @@
 
 package com.apex.proofofplay.integration
 
+import com.apex.proofofplay.PopNetworkTrace
 import com.apex.proofofplay.domain.model.PlaybackEndedInput
 import com.apex.proofofplay.domain.model.PlaybackEndReason
 import com.apex.proofofplay.domain.model.PlaybackStartedInput
@@ -52,6 +53,7 @@ internal interface ProofOfPlayEnvironment {
     val destinationConfigs: List<PopDestinationConfig>
     val cloudApiBaseUrl: String
     val provisionKey: String
+    val provisionKeyHeaderName: String
 
     fun destinationConfig(destination: PopDestination): PopDestinationConfig =
         destinationConfigs.first { it.destination == destination }
@@ -60,6 +62,7 @@ internal interface ProofOfPlayEnvironment {
     fun info(message: String)
     fun warning(message: String, throwable: Throwable? = null)
     fun error(message: String, throwable: Throwable? = null)
+    fun networkTrace(trace: PopNetworkTrace) = Unit
 }
 
 /** Credentials are implemented by the host's platform-backed secure store. */

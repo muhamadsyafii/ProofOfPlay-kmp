@@ -20,7 +20,10 @@ class ProofOfPlayConfigTest {
         val config = ProofOfPlayConfig(
             deviceId = "BOX-1",
             appVersion = "1.2.0",
-            cloud = CloudEndpoint("https://pop.example.test/", CloudCredentials.ProvisionKey("secret")),
+            cloud = CloudEndpoint("https://pop.example.test/", CloudCredentials.ProvisionKey(
+                value = "secret",
+                headerName = "X-Pop-Provision"
+            )),
             local = LocalEndpoint("http://127.0.0.1:7777/")
         )
 
@@ -30,6 +33,10 @@ class ProofOfPlayConfigTest {
         assertEquals(PopAuthentication.None, config.destinations().last().authentication)
         assertEquals("http://127.0.0.1:7777", config.destinations().last().baseUrl)
         assertFalse(config.toString().contains("secret"))
+        assertEquals("X-Pop-Provision",
+            (config.cloud?.credentials as CloudCredentials.ProvisionKey).headerName)
+        assertEquals("X-Pop-Provision",
+            ConfiguredPopEnvironment(config, ".").provisionKeyHeaderName)
     }
 
     @Test
@@ -50,6 +57,17 @@ class ProofOfPlayConfigTest {
         assertFailsWith<IllegalArgumentException> {
             ProofOfPlayConfig("BOX-1", "1.0", cloud = CloudEndpoint(
                 "https://pop.example.test/v1/pop/batches", CloudCredentials.DeviceToken("token")))
+        }
+        for (unsafeToken in listOf("has space", "line\r\nbreak", "nonascii-é", "bad:token")) {
+            assertFailsWith<IllegalArgumentException> {
+                ProofOfPlayConfig("BOX-1", "1.0", cloud = CloudEndpoint(
+                    "https://pop.example.test", CloudCredentials.DeviceToken(unsafeToken)))
+            }
+        }
+        for (headerName in listOf("", "X Provision Key", "X-Provision-Key\r\nInjected")) {
+            assertFailsWith<IllegalArgumentException> {
+                CloudCredentials.ProvisionKey("secret", headerName)
+            }
         }
     }
 }

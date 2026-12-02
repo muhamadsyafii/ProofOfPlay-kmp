@@ -7,6 +7,7 @@
 
 package com.apex.proofofplay.support
 
+import com.apex.proofofplay.PopNetworkTrace
 import com.apex.proofofplay.domain.model.PopCredentials
 import com.apex.proofofplay.domain.model.PopDestination
 import com.apex.proofofplay.domain.model.PopDestinationConfig
@@ -57,6 +58,7 @@ internal class InMemoryPopCredentialStore(
 internal class FakeProofOfPlayEnvironment(
     override val deviceId: String = "device-1",
     override val provisionKey: String = "",
+    override val provisionKeyHeaderName: String = "X-Provision-Key",
     override val cloudApiBaseUrl: String = "https://pop-api.example",
     override val destinationConfigs: List<PopDestinationConfig> = listOf(
         PopDestinationConfig(
@@ -72,6 +74,7 @@ internal class FakeProofOfPlayEnvironment(
     val infoMessages = mutableListOf<String>()
     val warningMessages = mutableListOf<String>()
     val errorMessages = mutableListOf<String>()
+    val networkTraces = mutableListOf<PopNetworkTrace>()
 
     override fun debug(message: String) {
         debugMessages += message
@@ -87,5 +90,9 @@ internal class FakeProofOfPlayEnvironment(
 
     override fun error(message: String, throwable: Throwable?) {
         errorMessages += message
+    }
+
+    override fun networkTrace(trace: PopNetworkTrace) {
+        networkTraces += trace
     }
 }

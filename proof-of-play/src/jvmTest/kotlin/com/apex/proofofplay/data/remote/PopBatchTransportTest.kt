@@ -167,6 +167,28 @@ class PopBatchTransportTest {
         assertIs<PopDeliveryResult.Retryable>(result)
     }
 
+    @Test
+    fun serverErrorBodyCannotEchoBearerTokenIntoStoredFailureReason() = runTest {
+        val client = HttpClient(
+            MockEngine {
+                respond(
+                    content = """{"error":"pop-token"}""",
+                    status = HttpStatusCode.Unauthorized
+                )
+            }
+        ) {
+            configureProofOfPlayHttpClient()
+        }
+        val environment = FakeProofOfPlayEnvironment()
+
+        val result = PopBatchTransport(client, credentialStore(), environment).send(batch())
+
+        val blocked = assertIs<PopDeliveryResult.AuthenticationBlocked>(result)
+        assertEquals("HTTP 401", blocked.message)
+        assertTrue(environment.infoMessages.none { "pop-token" in it })
+        client.close()
+    }
+
     private fun batch(
         eventType: String = "START",
         endReason: String? = null,

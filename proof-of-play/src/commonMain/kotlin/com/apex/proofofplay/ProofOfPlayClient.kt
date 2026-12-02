@@ -46,7 +46,7 @@ class ProofOfPlayClient internal constructor(
     internal var isClosed: Boolean = false
         private set
 
-    /** Persist a START event before scheduling delivery; returns its play-session UUID. */
+    /** Persist a START event and return its session UUID. Use the input playbackToken for END. */
     suspend fun recordStart(input: PlaybackStartedInput): String {
         checkOpen()
         return recorder.recordStart(input)
@@ -141,11 +141,20 @@ internal class ConfiguredPopEnvironment(
     override val cloudApiBaseUrl: String = config.cloud?.baseUrl.orEmpty()
     override val provisionKey: String =
         (config.cloud?.credentials as? CloudCredentials.ProvisionKey)?.value.orEmpty()
+    override val provisionKeyHeaderName: String =
+        (config.cloud?.credentials as? CloudCredentials.ProvisionKey)?.headerName.orEmpty()
 
     override fun debug(message: String) = Unit
     override fun info(message: String) = Unit
     override fun warning(message: String, throwable: Throwable?) = Unit
     override fun error(message: String, throwable: Throwable?) = Unit
+    override fun networkTrace(trace: PopNetworkTrace) {
+        try {
+            config.networkObserver?.onTrace(trace)
+        } catch (_: Exception) {
+            // A host-side diagnostics failure must never interrupt POP delivery.
+        }
+    }
 }
 
 internal suspend fun createProofOfPlayClient(
@@ -154,11 +163,11 @@ internal suspend fun createProofOfPlayClient(
     baseDirectory: String,
     credentialStore: PopCredentialStore,
     schedulerFactory: (ProofOfPlayDeliveryRegistry, ProofOfPlayEnvironment) -> ProofOfPlayUploadScheduler,
+    httpClient: HttpClient = createProofOfPlayHttpClient(),
     onRegistryReady: (ProofOfPlayDeliveryRegistry) -> Unit = {},
     onClose: () -> Unit = {}
 ): ProofOfPlayClient {
     val environment = ConfiguredPopEnvironment(config, baseDirectory)
-    val httpClient = createProofOfPlayHttpClient()
     try {
         credentialStore.saveDeviceId(config.deviceId)
         val suppliedToken = config.cloud?.credentials as? CloudCredentials.DeviceToken

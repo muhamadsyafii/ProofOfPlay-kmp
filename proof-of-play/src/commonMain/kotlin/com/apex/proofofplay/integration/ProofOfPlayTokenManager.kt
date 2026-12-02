@@ -9,6 +9,7 @@ package com.apex.proofofplay.integration
 
 import com.apex.proofofplay.data.remote.PopTokenResult
 import com.apex.proofofplay.data.remote.PopTokenTransport
+import com.apex.proofofplay.isValidPopBearerToken
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -29,7 +30,8 @@ internal class ProofOfPlayTokenManager(
 
             credentialStore.saveDeviceId(normalizedDeviceId)
             val existing = credentialStore.read()
-            if (!forceRefresh && existing?.deviceId == normalizedDeviceId) {
+            if (!forceRefresh && existing?.deviceId == normalizedDeviceId &&
+                isValidPopBearerToken(existing.token)) {
                 environment.debug("POP_AUTH_READY | source=stored-credential")
                 return@withLock ProofOfPlayProvisioningResult.READY
             }
