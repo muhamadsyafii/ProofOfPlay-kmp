@@ -9,14 +9,13 @@ package com.apex.proofofplay.buildlogic
 
 import androidx.room3.gradle.RoomExtension
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryExtension
+import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
-import org.gradle.api.publish.PublishingExtension
-import org.gradle.api.publish.maven.MavenPublication
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
@@ -30,9 +29,9 @@ class ProofOfPlayLibraryConventionPlugin : Plugin<Project> {
             pluginManager.apply("org.jetbrains.kotlin.plugin.serialization")
             pluginManager.apply("com.google.devtools.ksp")
             pluginManager.apply("androidx.room3")
-            pluginManager.apply("maven-publish")
+            pluginManager.apply("com.vanniktech.maven.publish")
 
-            group = "com.apex.proofofplay"
+            group = providers.gradleProperty("popGroup").orElse("com.apex.proofofplay").get()
             version = providers.gradleProperty("popVersion").orElse("0.1.0-SNAPSHOT").get()
 
             val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
@@ -67,6 +66,7 @@ class ProofOfPlayLibraryConventionPlugin : Plugin<Project> {
                 "kotlinx-coroutines-android",
                 "androidx-work-runtime-ktx"
             ).forEach { dependency("androidMainImplementation", it) }
+            dependency("androidMainApi", "okhttp")
             dependency("jvmMainImplementation", "ktor-client-cio")
             dependency("commonTestImplementation", "kotlin-test")
             dependency("jvmTestImplementation", "kotlinx-coroutines-test")
@@ -77,28 +77,36 @@ class ProofOfPlayLibraryConventionPlugin : Plugin<Project> {
             extensions.configure<RoomExtension> {
                 schemaDirectory(layout.projectDirectory.dir("schemas"))
             }
-            extensions.configure<PublishingExtension> {
-                publications.withType(MavenPublication::class.java).configureEach {
-                    pom {
-                        name.set("Proof of Play KMP")
-                        description.set("Headless Proof of Play library for Android and desktop JVM")
+            extensions.configure<MavenPublishBaseExtension> {
+                publishToMavenCentral()
+                if (
+                    providers.gradleProperty("signingInMemoryKey").isPresent ||
+                    providers.gradleProperty("signing.secretKeyRingFile").isPresent
+                ) {
+                    signAllPublications()
+                }
+                pom {
+                    name.set("Proof of Play KMP")
+                    description.set("Headless Proof of Play library for Android and desktop JVM")
+                    url.set("https://github.com/muhamadsyafii/ProofOfPlay-kmp")
+                    licenses {
+                        license {
+                            name.set("MIT License")
+                            url.set("https://opensource.org/licenses/MIT")
+                            distribution.set("repo")
+                        }
+                    }
+                    developers {
+                        developer {
+                            id.set("muhamadsyafii")
+                            name.set("Muhamad Syafii")
+                            email.set("muhamadsyafii4@gmail.com")
+                        }
+                    }
+                    scm {
                         url.set("https://github.com/muhamadsyafii/ProofOfPlay-kmp")
-                        licenses {
-                            license {
-                                name.set("MIT License")
-                                url.set("https://opensource.org/licenses/MIT")
-                            }
-                        }
-                        developers {
-                            developer {
-                                id.set("muhamadsyafii")
-                                name.set("Muhamad Syafii")
-                            }
-                        }
-                        scm {
-                            url.set("https://github.com/muhamadsyafii/ProofOfPlay-kmp")
-                            connection.set("scm:git:https://github.com/muhamadsyafii/ProofOfPlay-kmp.git")
-                        }
+                        connection.set("scm:git:https://github.com/muhamadsyafii/ProofOfPlay-kmp.git")
+                        developerConnection.set("scm:git:ssh://git@github.com/muhamadsyafii/ProofOfPlay-kmp.git")
                     }
                 }
             }

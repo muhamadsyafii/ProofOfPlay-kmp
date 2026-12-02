@@ -24,6 +24,7 @@ class DesktopProofOfPlayIntegrationTest {
     @Test
     fun recordsAndDeliversStringContentIdsToUnauthenticatedLoopback() = runBlocking {
         val requests = mutableListOf<String>()
+        val networkTraces = mutableListOf<PopNetworkTrace>()
         val authorizationHeaders = mutableListOf<String?>()
         val deviceHeaders = mutableListOf<String?>()
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -51,7 +52,11 @@ class DesktopProofOfPlayIntegrationTest {
                 config = ProofOfPlayConfig(
                     deviceId = "DEVICE-1",
                     appVersion = "test-1",
-                    local = LocalEndpoint("http://127.0.0.1:${server.address.port}")
+                    local = LocalEndpoint("http://127.0.0.1:${server.address.port}"),
+                    networkObserver = PopNetworkObserver { trace ->
+                        synchronized(networkTraces) { networkTraces += trace }
+                        if (trace.phase == PopNetworkPhase.REQUEST) error("observer failure")
+                    }
                 )
             )
             client.recordStart(PlaybackStartedInput(
@@ -75,6 +80,12 @@ class DesktopProofOfPlayIntegrationTest {
             assertTrue(synchronized(requests) { deviceHeaders.all { it == "DEVICE-1" } })
             assertEquals(0, client.queueSnapshot().pending)
             assertEquals(0, client.queueSnapshot().inFlight)
+            val traces = synchronized(networkTraces) { networkTraces.toList() }
+            assertTrue(traces.any { it.phase == PopNetworkPhase.REQUEST &&
+                it.path == "/v1/pop/batches" })
+            assertTrue(traces.any { it.phase == PopNetworkPhase.RESPONSE &&
+                it.statusCode == 202 })
+            assertTrue(traces.all { "DEVICE-1" !in it.toString() })
         } finally {
             client?.close()
             server.stop(0)

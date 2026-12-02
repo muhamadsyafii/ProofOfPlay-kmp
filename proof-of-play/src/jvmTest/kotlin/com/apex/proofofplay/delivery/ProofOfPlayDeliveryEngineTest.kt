@@ -34,6 +34,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class ProofOfPlayDeliveryEngineTest {
     private lateinit var temporaryDirectory: java.io.File
@@ -49,6 +50,64 @@ class ProofOfPlayDeliveryEngineTest {
     fun tearDown() {
         database.close()
         temporaryDirectory.deleteRecursively()
+    }
+
+    @Test
+    fun cloudProvisionsBeforeBatchAndNeverSendsProvisionKeyWithBearer() = runTest {
+        val paths = mutableListOf<String>()
+        val client = HttpClient(
+            MockEngine { request ->
+                paths += request.url.encodedPath
+                when (request.url.encodedPath) {
+                    "/v1/pop/auth/token" -> {
+                        assertEquals("provision-secret", request.headers["X-Provision-Key"])
+                        assertNull(request.headers[HttpHeaders.Authorization])
+                        respond(
+                            content = """{"device_id":"device-1","token":"issued-pop-token"}""",
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, "application/json")
+                        )
+                    }
+                    "/v1/pop/batches" -> {
+                        assertEquals("Bearer issued-pop-token", request.headers[HttpHeaders.Authorization])
+                        assertNull(request.headers["X-Provision-Key"])
+                        val body = request.body.toByteArray().decodeToString()
+                        val batchId = requireNotNull(Regex(""""batch_id":"([^"]+)"""").find(body))
+                            .groupValues[1]
+                        respond(
+                            content = """{"accepted":1,"batch_id":"$batchId","status":"accepted"}""",
+                            status = HttpStatusCode.Accepted,
+                            headers = headersOf(HttpHeaders.ContentType, "application/json")
+                        )
+                    }
+                    else -> error("Unexpected POP endpoint")
+                }
+            }
+        ) {
+            configureProofOfPlayHttpClient()
+        }
+        val store = InMemoryPopCredentialStore()
+        val environment = FakeProofOfPlayEnvironment(provisionKey = "provision-secret")
+        val queue = PopUploadQueue(database.dao())
+        val tokenManager = ProofOfPlayTokenManager(
+            credentialStore = store,
+            tokenTransport = PopTokenTransport(client, environment),
+            environment = environment
+        )
+        val engine = ProofOfPlayDeliveryEngine(
+            queue = queue,
+            transport = PopBatchTransport(client, store, environment),
+            tokenManager = tokenManager,
+            environment = environment
+        )
+        store.saveDeviceId("device-1")
+        ProofOfPlayEventRepository(database.dao()).recordStart(startInput("token-1"))
+
+        assertEquals(DeliveryRunResult.COMPLETE, engine.drain())
+        assertEquals(listOf("/v1/pop/auth/token", "/v1/pop/batches"), paths)
+        assertEquals("issued-pop-token", store.token)
+        assertEquals(0, queue.snapshot().pending)
+        client.close()
     }
 
     @Test

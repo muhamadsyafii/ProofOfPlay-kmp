@@ -17,6 +17,11 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        mavenLocal {
+            content {
+                includeGroup("io.github.muhamadsyafii")
+            }
+        }
         google {
             mavenContent {
                 includeGroupAndSubgroups("androidx")
@@ -36,3 +41,5 @@ include(":proof-of-play")
 include(":shared")
 include(":androidApp")
 include(":desktopApp")
+include(":samples:desktop")
+include(":samples:android")

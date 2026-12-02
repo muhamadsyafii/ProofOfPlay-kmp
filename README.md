@@ -1,107 +1,309 @@
 # Proof of Play KMP
 
-Library Kotlin Multiplatform tanpa UI untuk mencatat dan mengirim **Proof of Play (POP) V2**. Modul library dapat dipanggil dari Android Kotlin dengan layout XML, Jetpack Compose, Compose Multiplatform, atau aplikasi Kotlin Multiplatform lain yang menargetkan Android atau desktop JVM.
+**Language:** English | [Bahasa Indonesia](README.id.md)
 
-> **Status:** implementasi Android/JVM tersedia di modul `:proof-of-play`. Build JVM dan Android serta tes JVM dijalankan selama pengembangan. Library belum dipublikasikan ke Maven Central dan belum diuji dengan server produksi atau perangkat Android fisik.
+A headless Kotlin Multiplatform library for recording and delivering **Proof of Play (POP) V2**. It works with Android Kotlin and XML layouts, Jetpack Compose, Compose Multiplatform, and other Kotlin Multiplatform applications targeting Android or desktop JVM.
 
-## Kemampuan
+> **Status:** Android and JVM implementations are available in `:proof-of-play`. JVM and Android builds and JVM tests have been run during development. The Local sample has also been exercised on a physical Android device. Maven Central publishing is configured, but no version has been released. The library has not been tested against a production server.
 
-- Mencatat event `START` dan `END` beserta alasan akhir playback dan durasi aktual.
-- Menyimpan event serta sesi aktif dalam Room/SQLite sebelum mencoba upload. Sesi yang tertinggal setelah proses berhenti ditutup sebagai `PROCESS_RESTARTED` saat inisialisasi berikutnya.
-- Mengirim batch POP V2 (maksimal 50 event) ke Cloud dan/atau Local dengan antrean serta acknowledgement terpisah. Event yang sama menggunakan `event_id` yang sama pada kedua tujuan.
-- Mempertahankan `batch_id` untuk pengiriman ulang, menghormati `Retry-After`, dan mengarantina payload yang ditolak secara permanen.
-- Menggunakan WorkManager di Android dan loop rekonsiliasi coroutine di desktop JVM.
-- Menerima semua alamat server dan credential pada runtime. Tidak ada base URL, provision key, atau token bawaan dalam binary library.
+## Features
 
-Library tidak memutar media, menentukan kapan playback dimulai, maupun menyediakan komponen UI. Aplikasi pemakai mengirim event sesuai kejadian pada player miliknya.
+- Record `START` and `END` events, playback end reasons, and actual duration.
+- Persist events and active sessions in Room/SQLite before upload. Sessions left open after process termination are closed with `PROCESS_RESTARTED` on the next initialization.
+- Send POP V2 batches of up to 50 events to Cloud and/or Local, with separate queues and acknowledgements. The same event keeps the same `event_id` at both destinations.
+- Retain `batch_id` across retries, honor `Retry-After`, and quarantine permanently rejected payloads.
+- Use WorkManager on Android and a coroutine reconciliation loop on desktop JVM.
+- Accept all server URLs and credentials at runtime. The library binary contains no default base URL, provision key, or token.
 
-## Dukungan platform
+The library does not play media, determine when playback starts, or provide UI components. The host application reports events from its own player.
 
-| Pemakai | Target library | Status |
+## Platform support
+
+| Consumer | Library target | Status |
 | --- | --- | --- |
-| Android Kotlin + XML | Android | Didukung melalui API Kotlin biasa |
-| Android + Jetpack Compose | Android | Didukung melalui API yang sama |
-| Compose Multiplatform Android | Android | Didukung |
-| Compose Multiplatform desktop | JVM | Didukung |
-| KMP tanpa shared UI | Android/JVM | Didukung pada target tersebut |
-| iOS, Web, Native lain | — | Belum ada target dan implementasi |
+| Android Kotlin + XML | Android | Supported through the regular Kotlin API |
+| Android + Jetpack Compose | Android | Supported through the same API |
+| Compose Multiplatform Android | Android | Supported |
+| Compose Multiplatform desktop | JVM | Supported |
+| KMP without shared UI | Android/JVM | Supported on those targets |
+| iOS, Web, other Native targets | — | No target or implementation yet |
 
-Android mensyaratkan `minSdk 24`. Modul `:proof-of-play` tidak memakai Compose, sehingga aplikasi XML tidak perlu menambahkan Compose untuk menggunakan POP. Modul ini merupakan library KMP; aplikasi Android dan desktop menghasilkan artefak target masing-masing.
+Android configuration in this repository:
 
-## Struktur repository
+| Setting | Value | Applies to | Meaning |
+| --- | --- | --- | --- |
+| `minSdk` | 24 | Library and sample apps | Lowest supported Android API level |
+| `compileSdk` | 36 | Library and sample apps | API level used for compilation; **not** the maximum device version |
+| `targetSdk` | 36 | Sample apps only | Android behavior target; consumers set their own value |
+| `maxSdkVersion` | Not set | Library and sample apps | No upper Android version limit declared in the manifest |
+
+The library has not been tested on every Android version newer than API 36; verify runtime compatibility on your target devices. The `:proof-of-play` module does not use Compose, so XML apps do not need Compose to use POP. Android and desktop consumers receive their respective KMP target artifacts.
+
+## Repository structure
 
 ```text
 ProofOfPlayKmp/
-├── build-logic/             # convention plugin untuk konfigurasi build library
-├── gradle/                  # version catalog dan Gradle wrapper
-├── androidApp/              # aplikasi contoh Android dari wizard KMP
-├── desktopApp/              # aplikasi contoh desktop dari wizard KMP
-├── shared/                  # UI Compose bersama untuk kedua aplikasi contoh
+├── README.md                # English documentation (default)
+├── README.id.md             # Indonesian documentation
+├── build-logic/             # convention plugin for the library build
+├── docs/MAVEN_CENTRAL.md    # dependency installation and publishing guide
+├── docs/MAVEN_CENTRAL.id.md # Indonesian Maven guide
+├── docs/media/              # sample screenshots and terminal preview
+├── gradle/                  # version catalog and Gradle wrapper
+├── androidApp/              # Android app generated by the KMP wizard
+├── desktopApp/              # desktop app generated by the KMP wizard
+├── shared/                  # shared Compose UI for the wizard apps
 ├── proof-of-play/
-│   ├── build.gradle.kts     # menerapkan com.apex.proofofplay.library
-│   ├── schemas/             # skema Room yang dilacak Git
+│   ├── build.gradle.kts     # applies com.apex.proofofplay.library
+│   ├── schemas/             # Room schemas tracked in Git
 │   └── src/
-│       ├── commonMain/      # API, outbox, transport, dan logika delivery
-│       ├── androidMain/     # WorkManager, Room Android, HTTP OkHttp
-│       ├── jvmMain/         # scheduler desktop, Room JVM, HTTP CIO
+│       ├── commonMain/      # API, outbox, transport, and delivery logic
+│       ├── androidMain/     # WorkManager, Android Room, OkHttp
+│       ├── jvmMain/         # desktop scheduler, JVM Room, CIO
 │       ├── commonTest/
 │       └── jvmTest/
+├── samples/android/        # Android Kotlin + XML sample and Local receiver
+├── samples/desktop/        # Linux/Windows JVM sample and Local receiver
 └── LICENSE                 # MIT
 ```
 
-Konfigurasi plugin library terpusat di `build-logic`, sedangkan versi dan dependensi ada di `gradle/libs.versions.toml`. `androidApp` dan `desktopApp` memakai UI dari `shared`. Ketiga modul contoh tersebut terpisah dari `proof-of-play`; source library tidak bergantung pada aplikasi contoh atau project DSS Player. Aplikasi contoh belum menyediakan credential POP atau mengirim event playback.
+The library convention plugin lives in `build-logic`; versions and dependencies live in `gradle/libs.versions.toml`. `androidApp` and `desktopApp` use the UI in `shared`. These three wizard modules are separate from `proof-of-play`; the library does not depend on the samples or the DSS Player project. The wizard apps do not yet configure POP credentials or report playback events.
 
-## Parameter `init`
+Working POP examples are available in `:samples:android` and `:samples:desktop`. Both consume the local Maven artifact, run a temporary Local receiver, and exercise START/END without Cloud credentials. See the [Maven guide](docs/MAVEN_CENTRAL.md#run-the-android-linux-and-windows-samples) for commands.
 
-`ProofOfPlayConfig` menerima:
+### Sample previews
 
-| Parameter | Wajib | Keterangan |
+The Android Kotlin + XML sample records START and END, then shows the accepted event count and queue state. Its debug build opens Chucker to inspect the two Local API calls:
+
+<table>
+  <tr><th>Android sample dashboard</th><th>Chucker HTTP inspector</th></tr>
+  <tr>
+    <td><img src="docs/media/android-sample.png" width="300" alt="Android sample showing two accepted events and an empty queue"></td>
+    <td><img src="docs/media/android-chucker.png" width="300" alt="Chucker showing two POST requests with HTTP 202 responses"></td>
+  </tr>
+</table>
+
+The desktop sample is a command-line program. This screenshot was captured from its installed Linux launcher after a successful run; the same JVM source is intended for Windows, where runtime behavior has not yet been verified:
+
+![Linux terminal running the POP desktop sample, showing an HTTP 202 response and an empty queue](docs/media/desktop-sample.png)
+
+## Maven installation and publishing
+
+The [Maven guide](docs/MAVEN_CENTRAL.md) covers Maven Central installation, local Maven testing, and publishing. No public version is available for download yet.
+
+## Getting started
+
+The `0.1.0-SNAPSHOT` dependencies in the platform examples below refer to a local Maven publication. For public releases, follow the [Maven installation guide](docs/MAVEN_CENTRAL.md#install-from-maven-central).
+
+Flow: **prepare configuration → call `init` once when the app process starts → reuse the same client during playback**. Activities, fragments, composables, and player classes do not each need to call `init`. After Android recreates the process, `Application` initializes the library again.
+
+### Values passed to `init`
+
+`ProofOfPlayConfig` accepts:
+
+| Parameter | Required | Description |
 | --- | --- | --- |
-| `deviceId` | Ya | ID perangkat, 1–128 karakter tanpa spasi di awal/akhir; dipakai pada header dan body batch |
-| `appVersion` | Ya | Versi aplikasi pemakai yang masuk ke payload batch |
-| `cloud` | Salah satu tujuan | `CloudEndpoint(baseUrl, credentials)`; hanya HTTPS |
-| `local` | Salah satu tujuan | `LocalEndpoint(baseUrl)`; hanya loopback dan tanpa token |
+| `deviceId` | Yes | Device ID, 1–128 characters without surrounding spaces; used in the header and batch body |
+| `appVersion` | Yes | Host application version included in the batch payload |
+| `cloud` | At least one destination | `CloudEndpoint(baseUrl, credentials)`; HTTPS only |
+| `local` | At least one destination | `LocalEndpoint(baseUrl)`; loopback only, without a token |
+| `networkObserver` | No | Optional sanitized HTTP request/response events for diagnostics |
 
-Minimal satu dari `cloud` atau `local` harus diisi. `baseUrl` adalah alamat dasar server; jangan sertakan `/v1/pop/batches` atau `/v1/pop/auth/token`. Query, fragment, dan credential di dalam URL ditolak.
+Set at least one of `cloud` or `local`. `baseUrl` is the server base address; do not include `/v1/pop/batches` or `/v1/pop/auth/token`. URLs containing a query, fragment, or credentials are rejected.
 
-Credential Cloud dipilih melalui salah satu dari:
+Choose one Cloud credential type:
 
-- `CloudCredentials.ProvisionKey(key)`: library meminta token perangkat melalui `POST /v1/pop/auth/token`, lalu memakai token tersebut untuk batch.
-- `CloudCredentials.DeviceToken(token)`: aplikasi sudah mempunyai token perangkat dan memberikannya langsung.
+- `CloudCredentials.ProvisionKey(value, headerName)`: the host supplies the provision key and the HTTP header name required by the server. The library obtains a device token through `POST /v1/pop/auth/token`, then uses it for batches. The header name is required and must be valid; there is no default provision header name.
+- `CloudCredentials.DeviceToken(token)`: the host already has a device token and supplies it directly.
 
-Local mengikuti kontrak FA Vision Client saat ini: `POST /v1/pop/batches` tanpa bearer token, hanya ke `localhost`, `127.0.0.1`, atau alamat loopback IPv6. `127.0.0.1` menunjuk ke perangkat yang menjalankan library. Library sengaja menolak alamat LAN untuk Local tanpa autentikasi.
+`value` is the **secret credential**; `headerName` is the **header name**, such as `"X-Provision-Key"` if the server expects it. The library sends `headerName: value` only when requesting a Cloud token. Cloud batches then use `Authorization: Bearer <token>`; Local remains unauthenticated. `DeviceToken` does not require a header name.
 
-Parameter platform pada `init`:
+Local follows the current FA Vision Client contract: `POST /v1/pop/batches` without a bearer token, only to `localhost`, `127.0.0.1`, or an IPv6 loopback address. `127.0.0.1` points to the device running the library. Unauthenticated LAN addresses are rejected for Local.
 
-- Android: `context`, `config`, dan `credentialStore` opsional.
-- Desktop JVM: `baseDirectory` absolut, `config`, dan `credentialStore` opsional.
+Platform-specific `init` parameters:
 
-`credentialStore` bawaan hanya menyimpan token dalam memori proses. Jika ingin memakai ulang token setelah restart, aplikasi dapat menyediakan implementasi `PopCredentialStore` yang menyimpan token secara aman. Provision key tidak ditulis oleh library ke database. Aplikasi harus memanggil `init` lagi pada setiap proses baru; pada Android, lakukan dari startup `Application` agar pekerjaan WorkManager dapat mengakses konfigurasi runtime. `init` adalah fungsi `suspend`; jalankan dari coroutine milik aplikasi, bukan dengan memblokir thread utama untuk menunggu jaringan.
+- Android: `context`, `config`, optional `credentialStore`, and optional OkHttp `networkInterceptor` for host-owned diagnostics such as Chucker.
+- Desktop JVM: absolute `baseDirectory`, `config`, and optional `credentialStore`.
 
-Inisialisasi Android kedua kali dengan konfigurasi berbeda dalam proses yang sama ditolak. Untuk mengganti URL atau credential, panggil `AndroidProofOfPlay.shutdown()` lalu `init` kembali; event yang belum terkirim tetap ada di penyimpanan perangkat tersebut.
+The default `credentialStore` keeps tokens only in process memory. To reuse a token after restart, provide a secure host-owned `PopCredentialStore`. The library does not write the provision key to its database. On Android, initializing from `Application` startup makes runtime configuration available to WorkManager. `init` is a `suspend` function; call it from an application coroutine without blocking the main thread.
 
-### Contoh Android (XML atau Compose)
+`networkObserver = PopNetworkObserver { trace -> ... }` provides optional POP HTTP diagnostics on Android and desktop JVM. A trace contains the destination, request/response/failure phase, endpoint path, HTTP status when available, and batch event count. It contains no URL, device ID, headers, token, or payload. The callback runs during delivery and should return promptly; observer failures do not stop delivery.
 
-Panggil dari coroutine pada startup aplikasi. `cloudUrl`, `provisionKey`, dan `deviceId` dalam contoh ini harus berasal dari konfigurasi aplikasi Anda; jangan hardcode nilai produksi di repository publik.
+For full request inspection of Local test traffic in an Android debug app, add Chucker's `library` dependency to `debugImplementation` and `library-no-op` to `releaseImplementation`, then pass `ChuckerInterceptor.Builder(applicationContext).redactHeaders("Authorization", "Cookie").build()` as `networkInterceptor` in `AndroidProofOfPlay.init()`. The [Android sample](samples/android/src/main/kotlin/com/apex/proofofplay/sample/android/SampleApplication.kt) shows a working Local setup. Chucker captures bodies and device data, so enable it only in development builds.
+
+Header redaction does **not** hide a device token returned in the Cloud token response body. The sample only uses Local; for tests with real Cloud credentials, use the sanitized `networkObserver` instead of capturing full traffic.
+
+A second Android initialization with a different configuration in the same process is rejected. To change URLs or credentials, call `AndroidProofOfPlay.shutdown()` and then `init` again; unsent events remain in that device’s storage.
+
+### Choose a Cloud/Local configuration
+
+Choose **one** configuration below based on your delivery destinations. The host supplies `deviceId`, `cloudUrl`, and `provisionKey`; do not put production credentials in source or a public repository. The Android examples use the host application’s `BuildConfig.VERSION_NAME`. On desktop JVM, pass your desktop application version as `appVersion`.
+
+#### Cloud only
+
+Events are sent only to the Cloud server. `X-Provision-Key` below is an example server contract; replace it if your server requires another header name. `provisionKey` is the **secret value** supplied by the host at runtime.
 
 ```kotlin
-val pop = AndroidProofOfPlay.init(
-    context = applicationContext,
-    config = ProofOfPlayConfig(
-        deviceId = deviceId,
-        appVersion = BuildConfig.VERSION_NAME,
-        cloud = CloudEndpoint(
-            baseUrl = cloudUrl,
-            credentials = CloudCredentials.ProvisionKey(provisionKey),
+val popConfig = ProofOfPlayConfig(
+    deviceId = deviceId,
+    appVersion = BuildConfig.VERSION_NAME,
+    cloud = CloudEndpoint(
+        baseUrl = cloudUrl,
+        credentials = CloudCredentials.ProvisionKey(
+            value = provisionKey,
+            headerName = "X-Provision-Key",
         ),
-        local = LocalEndpoint("http://127.0.0.1:7777"), // opsional
     ),
 )
 ```
 
-Jika hanya memakai Cloud, hilangkan `local`. Jika token sudah tersedia, ganti credential menjadi `CloudCredentials.DeviceToken(token)`. Untuk hanya memakai Local pada desktop atau perangkat yang menjalankan server POP sendiri, hilangkan `cloud`.
+If the host already has a Cloud device token, use `credentials = CloudCredentials.DeviceToken(token)` instead of `ProvisionKey`; no `headerName` is needed. In this mode, the host must supply a new token if the old one is rejected because the library has no provision key to obtain a replacement.
 
-### Contoh desktop JVM
+#### Local only
+
+Events are sent only to a POP server **on the same device**. No Cloud endpoint, provision key, or bearer token is needed.
+
+```kotlin
+val popConfig = ProofOfPlayConfig(
+    deviceId = deviceId,
+    appVersion = BuildConfig.VERSION_NAME,
+    local = LocalEndpoint(baseUrl = "http://127.0.0.1:7777"),
+)
+```
+
+In an Android emulator, `127.0.0.1` points to the emulator itself. A server running on the host computer is not a same-device Local server under this library’s contract.
+
+If Local uses HTTP, the Android host may need to allow cleartext traffic for that address.
+
+#### Cloud and Local
+
+Provide both endpoints when the same event must reach both destinations. The library tracks delivery state independently for each destination.
+
+```kotlin
+val popConfig = ProofOfPlayConfig(
+    deviceId = deviceId,
+    appVersion = BuildConfig.VERSION_NAME,
+    cloud = CloudEndpoint(
+        baseUrl = cloudUrl,
+        credentials = CloudCredentials.ProvisionKey(
+            value = provisionKey,
+            headerName = "X-Provision-Key",
+        ),
+    ),
+    local = LocalEndpoint(baseUrl = "http://127.0.0.1:7777"),
+)
+```
+
+How the three configurations differ:
+
+| Configuration | Authentication | Delivery destination | If delivery fails |
+| --- | --- | --- | --- |
+| Cloud only | Exchange a provision key for a device token, or supply a token directly | Cloud | The event remains in the Cloud queue for retry or is marked according to the server response |
+| Local only | No token | Same-device loopback server | The event remains in the Local queue for retry or is marked according to the server response |
+| Cloud and Local | Cloud uses a token; Local does not | Both receive a copy with the same `event_id` | Destination states are separate; one failure does not clear the other queue |
+
+With `ProvisionKey`, the library sends `POST /v1/pop/auth/token` using the supplied `headerName` and `value`. The returned device token becomes the bearer token for `POST /v1/pop/batches`. `init` prepares storage and delivery scheduling; network requests may happen later as the queue drains. To check Cloud authentication early, call `pop.ensureProvisioned()` after `init`; results are `READY`, `RETRYABLE_FAILURE`, `REJECTED`, or `NOT_CONFIGURED`. Local-only configuration returns `READY` without a Cloud request.
+
+## Guides by project type
+
+All project types use one of the `ProofOfPlayConfig` options above. They differ in where `init` is called and how `ProofOfPlayClient` is passed to the player.
+
+- [Android Kotlin with XML layouts](#android-kotlin-with-xml-layouts)
+- [Android Jetpack Compose](#android-jetpack-compose)
+- [Compose Multiplatform (CMP)](#compose-multiplatform-cmp)
+- [Kotlin Multiplatform (KMP) without Compose UI](#kotlin-multiplatform-kmp-without-compose-ui)
+
+### Android Kotlin with XML layouts
+
+1. Add the library dependency to the Android app module. XML apps do not need to enable Compose.
+2. Call `AndroidProofOfPlay.init()` **once per process** from `Application`, then retain the client for activities or player classes.
+3. Call `recordStart`/`recordEnd` in a coroutine from callbacks that report actual media start/end.
+
+The following `Application` retains the result of `init` as a `Deferred` so activities can await initialization. `loadPopConfig()` belongs to the host and returns one of the configurations above; the library does not read credentials from `BuildConfig` automatically.
+
+```kotlin
+class PlayerApplication : Application() {
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val popClient: Deferred<ProofOfPlayClient> by lazy {
+        appScope.async(start = CoroutineStart.LAZY) {
+            AndroidProofOfPlay.init(
+                context = this@PlayerApplication,
+                config = loadPopConfig(), // implemented by the host application
+            )
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        popClient.start()
+    }
+}
+```
+
+Add `android:name` to the existing `<application>` element in the host manifest:
+
+```xml
+<application android:name=".PlayerApplication" />
+```
+
+Example from an XML-based Activity (`lifecycleScope` comes from AndroidX Lifecycle):
+
+```kotlin
+lifecycleScope.launch {
+    val pop = (application as PlayerApplication).popClient.await()
+    pop.recordStart(startInput) // call when playback actually starts
+}
+```
+
+When playback ends, call `recordEnd(endInput)` with the same `playbackToken`. `popClient.await()` can fail if configuration or initialization fails; handle that in the host’s normal error flow. If URLs or credentials become available only after login or device activation, call `init` once after obtaining them. Do not use empty strings as placeholders. Do not call `shutdown()` from `Activity.onDestroy()`.
+
+### Android Jetpack Compose
+
+Use **the same Android initialization in `Application`** as the XML example. Compose needs no separate library configuration. Pass `popClient` from `Application` to a ViewModel or player layer, then report events from actual playback callbacks:
+
+```kotlin
+class PlayerViewModel(
+    private val popClient: Deferred<ProofOfPlayClient>
+) : ViewModel() {
+    fun onPlaybackStarted(input: PlaybackStartedInput) {
+        viewModelScope.launch {
+            popClient.await().recordStart(input)
+        }
+    }
+
+    fun onPlaybackEnded(input: PlaybackEndedInput) {
+        viewModelScope.launch {
+            popClient.await().recordEnd(input)
+        }
+    }
+}
+```
+
+Provide `popClient` to the ViewModel through a factory or the host’s dependency injection. A composable calls ViewModel methods when the player reports START/END; do not call `init` inside a composable or record START merely because of recomposition. `viewModelScope` comes from AndroidX Lifecycle.
+
+### Compose Multiplatform (CMP)
+
+For CMP projects targeting **only Android and desktop JVM**, add the library to the CMP module’s `commonMain` so shared code can use `ProofOfPlayClient`:
+
+```kotlin
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation("com.apex.proofofplay:proof-of-play:0.1.0-SNAPSHOT")
+        }
+    }
+}
+```
+
+Use the same Cloud/Local configuration and select the entry point for each platform:
+
+| CMP target | Initialization location | Entry point |
+| --- | --- | --- |
+| Android | Once per process from Android `Application`, as in the XML example | `AndroidProofOfPlay.init(context, config)` |
+| Desktop JVM | Once from a desktop startup coroutine | `DesktopProofOfPlay.init(baseDirectory, config)` |
+
+Desktop Local-only example; `baseDirectory` must be an absolute application-owned directory:
 
 ```kotlin
 val pop = DesktopProofOfPlay.init(
@@ -114,18 +316,70 @@ val pop = DesktopProofOfPlay.init(
 )
 ```
 
-### Mencatat playback
+Desktop Cloud-only example:
 
-Kode pemutar, baik pada XML maupun Compose, memanggil API yang sama:
+```kotlin
+val pop = DesktopProofOfPlay.init(
+    baseDirectory = appDataDirectory.absolutePath,
+    config = ProofOfPlayConfig(
+        deviceId = deviceId,
+        appVersion = appVersion,
+        cloud = CloudEndpoint(
+            baseUrl = cloudUrl,
+            credentials = CloudCredentials.ProvisionKey(
+                value = provisionKey,
+                headerName = "X-Provision-Key",
+            ),
+        ),
+    ),
+)
+```
+
+Retain the client while the app runs and call `pop.close()` when the desktop app exits.
+
+Shared CMP code can receive `ProofOfPlayClient` from its Android/JVM host and call the same recording API. If the CMP project also targets iOS or Web, do not place this dependency in `commonMain` shared by all targets; the library has no variants for those targets. Add it to Android/JVM source sets and create a host abstraction where needed.
+
+### Kotlin Multiplatform (KMP) without Compose UI
+
+KMP does not need Compose to use this library. For projects with **only Android and JVM targets**, add it to `commonMain` as shown in the CMP Gradle example. Shared recording logic can use the same `ProofOfPlayClient` on both targets. Each host still initializes its own client: `AndroidProofOfPlay.init()` in `androidMain` and `DesktopProofOfPlay.init()` in `jvmMain`.
+
+```kotlin
+// Example in commonMain of an Android/JVM-only KMP project.
+class PlaybackReporter(private val pop: ProofOfPlayClient) {
+    suspend fun started(input: PlaybackStartedInput) = pop.recordStart(input)
+    suspend fun ended(input: PlaybackEndedInput) = pop.recordEnd(input)
+}
+```
+
+The Android/JVM host creates `PlaybackReporter` after `init` completes and passes it to shared logic. If the KMP project also targets iOS, Web, or other Native platforms, do not add POP to `commonMain` for every target. Add it only to the Android/JVM source sets:
+
+```kotlin
+kotlin {
+    sourceSets {
+        androidMain.dependencies {
+            implementation("com.apex.proofofplay:proof-of-play:0.1.0-SNAPSHOT")
+        }
+        jvmMain.dependencies {
+            implementation("com.apex.proofofplay:proof-of-play:0.1.0-SNAPSHOT")
+        }
+    }
+}
+```
+
+In this layout, library types are unavailable in `commonMain`; use host-owned models and interfaces to connect shared code to Android/JVM implementations. The library has no iOS, Web, or other Native target yet.
+
+## Recording playback
+
+Player code uses the same API with XML or Compose:
 
 ```kotlin
 pop.recordStart(
     PlaybackStartedInput(
-        playbackToken = playbackId, // unik untuk satu pemutaran aktif
+        playbackToken = playbackId, // unique to one active playback
         mediaType = "VIDEO",
-        contentId = contentId,     // string; tidak harus berupa angka
+        contentId = contentId,     // string; it need not be numeric
         occurredAtEpochMs = startTimeMillis,
-        displayId = displayId,     // ID numerik positif; 0 berarti tidak dikirim
+        displayId = displayId,     // positive numeric ID; 0 means omitted
     ),
 )
 
@@ -138,17 +392,38 @@ pop.recordEnd(
 )
 ```
 
-`recordStart` dan `recordEnd` adalah fungsi `suspend`. `playbackToken` harus sama pada START dan END. Parameter `contentId` wajib tidak kosong. ID opsional seperti `displayId`, `scheduleId`, `layoutId`, dan `widgetId` dikirim hanya jika positif. `queueSnapshot()` memberi jumlah `pending`, `inFlight`, `authBlocked`, dan `quarantined`. `clearLocalData()` menghapus event dan sesi perangkat ini jika aplikasi memang meminta reset. Panggil `close()` pada desktop saat aplikasi berhenti, atau `AndroidProofOfPlay.shutdown()` bila Android sengaja menghentikan layanan POP; kedua metode penutupan itu tetap mempertahankan data outbox.
+`recordStart` and `recordEnd` are `suspend` functions. Use the same `playbackToken` for START and END. `contentId` must be non-blank. Optional IDs such as `displayId`, `scheduleId`, `layoutId`, and `widgetId` are sent only when positive.
 
-## Pengiriman dan penyimpanan
+Player integration sequence:
 
-Payload memakai `payload_version = 2`, `X-Device-Id` sama dengan `device_id` dalam body, dan path endpoint tetap. Cloud mengirim `Authorization: Bearer <token>`; Local tidak mengirim header Authorization. Batch dihapus dari outbox untuk suatu tujuan hanya setelah respons `200`/`202` berisi `batch_id` dan `accepted` yang cocok. Kegagalan sementara diulang, kesalahan autentikasi diblokir, dan payload invalid dikarantina.
+1. Create a unique `playbackToken` for one playback, such as a UUID. Retain it until that playback ends.
+2. When media actually begins playing, call `recordStart` with the event time in `occurredAtEpochMs` (`System.currentTimeMillis()` on Android/JVM). This persists the event before scheduling upload. Its return value is a POP session ID, **not** a replacement for `playbackToken`.
+3. When media completes, fails, or is skipped, call `recordEnd` with the same `playbackToken`, the appropriate reason, and the actual end time. END for an inactive token is ignored.
+4. If the whole player is paused or resumed, use `pauseAll`/`resumeAll` to keep actual durations accurate. If all playback stops without per-item END events, use `interruptAll` with the appropriate reason. All three operations apply to every active session.
 
-Database disimpan di direktori milik aplikasi, dipisahkan berdasarkan hash SHA-256 dari `deviceId` agar event perangkat lama tidak terkirim sebagai perangkat baru. Library tidak menyimpan credential di tabel POP. Pada Android, HTTP Local tanpa TLS mungkin memerlukan pengaturan *cleartext traffic* pada aplikasi pemakai; library tidak mengubah kebijakan jaringan aplikasi.
+Example of inspecting the queue after recording events:
 
-## Build dan tes
+```kotlin
+val snapshot = pop.queueSnapshot()
+println("Pending: ${snapshot.pending}, blocked: ${snapshot.authBlocked}")
+snapshot.destinations.forEach { destination ->
+    println("${destination.destination}: ${destination.pending} pending")
+}
+```
 
-Gunakan JDK dan Android SDK yang kompatibel dengan versi di `gradle/libs.versions.toml` (saat ini Kotlin 2.3.20, Gradle 9.1.0, AGP 9.0.1, `compileSdk 36`). Gradle wrapper sudah tersedia. Aplikasi pemakai perlu compiler Kotlin yang dapat membaca metadata Kotlin 2.3; kompatibilitas perlu diuji pada versi Kotlin aplikasi target.
+`pending` counts events awaiting delivery or retry; `inFlight` counts events claimed for a batch; `authBlocked` counts authentication-blocked events; and `quarantined` counts permanently rejected events. `activeSessions` counts playbacks without END. With Cloud and Local enabled, inspect `snapshot.destinations` for each queue. `clearLocalData()` deletes this device’s local POP data; use it only for an intentional reset.
+
+Call `close()` when a desktop app exits. On Android, call `AndroidProofOfPlay.shutdown()` only when intentionally stopping POP or changing its configuration; do not call it from `Activity.onDestroy()`. Closing preserves the outbox in device storage.
+
+## Delivery and storage
+
+Payloads use `payload_version = 2`; `X-Device-Id` matches `device_id` in the body; endpoint paths are fixed. Cloud sends `Authorization: Bearer <token>`; Local sends no Authorization header. A destination batch leaves the outbox only after a `200`/`202` response with matching `batch_id` and `accepted` count. Temporary failures are retried, authentication failures are blocked, and invalid payloads are quarantined.
+
+The database lives in an application-owned directory, separated by a SHA-256 hash of `deviceId` so events from an old device identity are not sent as a new one. The library stores no credentials in POP tables. On Android, HTTP Local without TLS may require a cleartext traffic setting in the host app; the library does not change the host’s network policy.
+
+## Build and test
+
+Use a JDK and Android SDK compatible with `gradle/libs.versions.toml` (currently Kotlin 2.3.20, Gradle 9.1.0, AGP 9.0.1, and `compileSdk 36`). The Gradle wrapper is included. Consumer apps need a Kotlin compiler that can read Kotlin 2.3 metadata; verify compatibility with the app’s Kotlin version.
 
 ```bash
 ./gradlew :proof-of-play:jvmTest
@@ -158,28 +433,19 @@ Gunakan JDK dan Android SDK yang kompatibel dengan versi di `gradle/libs.version
 ./gradlew :desktopApp:classes
 ```
 
-Pada Windows, gunakan `gradlew.bat`. Tes JVM mencakup outbox, mapping payload, transport, autentikasi, dan integrasi terhadap server loopback lokal. Build Android memverifikasi source Android, tetapi tes pada perangkat Android serta pengiriman ke server produksi tetap diperlukan sebelum rilis.
+On Windows, use `gradlew.bat`. JVM tests cover the outbox, payload mapping, transport, authentication, and integration with a local loopback server. The Android Local sample was tested on a physical device; delivery to a production Cloud server still needs verification before release.
 
-## Memakai dari project lain
+## Security and limitations
 
-Modul Gradle bernama `:proof-of-play` dan package API utamanya `com.apex.proofofplay`. **Publikasi Maven lokal** tersedia untuk mencoba library dari repository terpisah. Perintah `publishToMavenLocal` menghasilkan root KMP metadata, AAR Android, dan JAR JVM dengan versi awal `0.1.0-SNAPSHOT`.
+- Do not put production provision keys or tokens in source, documentation, logs, or committed files. A provision key supplied to a client app can still be extracted from its process or binary; the server should limit provisioning privileges and rate.
+- With `ProvisionKey`, Cloud obtains a device token before the first batch and retries provisioning after a batch returns HTTP 401. No token expiry time is returned by the current contract, so expiry is detected through 401 rather than proactively.
+- Device tokens are checked against Bearer token syntax before use. Error response bodies and exception messages are not written to the outbox or POP diagnostics; only HTTP status or a generic failure is retained.
+- The default token store is process memory. A host-supplied persistent `PopCredentialStore` must protect the token; the library does not encrypt that store for the host.
+- Use HTTPS for Cloud. Unauthenticated Local must be reachable only through same-device loopback.
+- Initialize Android from `Application` in each new process. Workers retry if the host has not supplied runtime configuration yet.
+- The library does not provide a UI to inspect or recover quarantined batches. Their status is available through `queueSnapshot()`.
+- The POP V2 contract and production server integration still need end-to-end verification before a stable release.
 
-Pada project pemakai, tambahkan `mavenLocal()` ke daftar repository dan dependency berikut:
+## License
 
-```kotlin
-implementation("com.apex.proofofplay:proof-of-play:0.1.0-SNAPSHOT")
-```
-
-Pada aplikasi Android XML/Jetpack Compose, dependency ini dipasang di modul aplikasi Android. Pada aplikasi KMP, pasang pada source set yang hanya menargetkan Android/JVM; library belum memiliki varian iOS atau Web. Versi dapat diganti saat build dengan `-PpopVersion=...` untuk uji lokal. **Belum ada rilis Maven Central atau artefak versi stabil**; pengguna lain belum dapat mengambil dependency ini dari internet. Untuk pengembangan dalam satu Gradle build, gunakan `implementation(project(":proof-of-play"))` setelah modul disertakan dalam `settings.gradle.kts`.
-
-## Keamanan dan batasan
-
-- Jangan menaruh provision key atau token produksi di source, dokumentasi, log, atau berkas yang di-commit. Memberikan provision key kepada aplikasi klien tetap memungkinkan key diekstrak dari proses atau binary; server harus membatasi hak dan laju provisioning.
-- Gunakan HTTPS untuk Cloud. Local tanpa autentikasi hanya boleh diakses melalui loopback pada perangkat yang sama.
-- Inisialisasi Android dari `Application` pada setiap proses baru. Worker akan mencoba ulang jika aplikasi belum menyediakan konfigurasi runtime.
-- Library belum memberi UI untuk melihat atau memulihkan batch yang dikarantina. Statusnya tersedia melalui `queueSnapshot()`.
-- Kontrak POP V2 dan contoh server produksi masih perlu diverifikasi secara end-to-end sebelum rilis stabil.
-
-## Lisensi
-
-MIT. Lihat [LICENSE](LICENSE). Header source mencantumkan Muhamad Syafii sebagai pemegang hak cipta dan `SPDX-License-Identifier: MIT`.
+MIT. See [LICENSE](LICENSE). Source headers identify Muhamad Syafii as copyright holder and include `SPDX-License-Identifier: MIT`.

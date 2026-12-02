@@ -7,6 +7,9 @@
 
 package com.apex.proofofplay.data.remote
 
+import com.apex.proofofplay.PopNetworkPhase
+import com.apex.proofofplay.PopNetworkTrace
+import com.apex.proofofplay.isValidPopBearerToken
 import com.apex.proofofplay.data.local.ClaimedPopBatch
 import com.apex.proofofplay.domain.currentEpochMillis
 import com.apex.proofofplay.domain.formatUtcEpochMillis
@@ -41,6 +44,9 @@ internal class PopBatchTransport(
                 ?.token
                 ?: return PopDeliveryResult.AuthenticationBlocked("POP credentials are not provisioned")
         }
+        if (token != null && !isValidPopBearerToken(token)) {
+            return PopDeliveryResult.AuthenticationBlocked("POP credentials contain an invalid bearer token")
+        }
         val request = PopBatchRequest(
             batchId = batch.batchId,
             deviceId = environment.deviceId,
@@ -50,8 +56,14 @@ internal class PopBatchTransport(
         )
         val destination = destinationConfig.destination.name
         val endpoint = destinationConfig.baseUrl.toPopEndpoint(PopHttpContract.BATCH_PATH)
+        environment.networkTrace(PopNetworkTrace(
+            destination = destinationConfig.destination,
+            phase = PopNetworkPhase.REQUEST,
+            path = PopHttpContract.BATCH_PATH,
+            eventCount = batch.events.size
+        ))
         environment.info(
-            "POP_HTTP_REQUEST | destination=$destination | method=POST | url=$endpoint | " +
+            "POP_HTTP_REQUEST | destination=$destination | method=POST | path=${PopHttpContract.BATCH_PATH} | " +
                 "headers={Accept=application/json, Content-Type=application/json, " +
                 "Authorization=${if (token == null) "<none>" else "<redacted:bearer>"}, " +
                 "${PopHttpContract.DEVICE_ID_HEADER}=${environment.deviceId}} | " +
@@ -68,16 +80,29 @@ internal class PopBatchTransport(
             }
         } catch (error: CancellationException) {
             throw error
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
+            environment.networkTrace(PopNetworkTrace(
+                destination = destinationConfig.destination,
+                phase = PopNetworkPhase.FAILURE,
+                path = PopHttpContract.BATCH_PATH,
+                eventCount = batch.events.size
+            ))
             environment.warning(
-                "POP_HTTP_FAILURE | destination=$destination | url=$endpoint | " +
+                "POP_HTTP_FAILURE | destination=$destination | path=${PopHttpContract.BATCH_PATH} | " +
                     "batch=${batch.batchId} | " +
-                    "detail=${error.safePopLogMessage()}"
+                    "type=${error.safePopFailureType()}"
             )
-            return PopDeliveryResult.Retryable(error.message ?: "POP transport failure")
+            return PopDeliveryResult.Retryable("POP transport failure")
         }
+        environment.networkTrace(PopNetworkTrace(
+            destination = destinationConfig.destination,
+            phase = PopNetworkPhase.RESPONSE,
+            path = PopHttpContract.BATCH_PATH,
+            statusCode = response.status.value,
+            eventCount = batch.events.size
+        ))
         environment.info(
-            "POP_HTTP_RESPONSE | destination=$destination | url=$endpoint | " +
+            "POP_HTTP_RESPONSE | destination=$destination | path=${PopHttpContract.BATCH_PATH} | " +
                 "batch=${batch.batchId} | " +
                 response.toSafePopResponseLog()
         )
@@ -85,9 +110,11 @@ internal class PopBatchTransport(
         if (response.status.value == 200 || response.status.value == 202) {
             val body = try {
                 response.body<PopBatchResponse>()
-            } catch (error: Throwable) {
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
                 return PopDeliveryResult.Retryable(
-                    "Successful POP response could not be parsed: ${error.message}"
+                    "POP response could not be parsed"
                 )
             }
             if (body.batchId != batch.batchId) {
@@ -99,7 +126,7 @@ internal class PopBatchTransport(
             return PopDeliveryResult.Accepted
         }
 
-        val message = response.readPopErrorMessage()
+        val message = response.safePopErrorMessage()
         val retryAfterMillis = response.retryAfterMillis()
         return when {
             response.status.value == 401 -> PopDeliveryResult.AuthenticationBlocked(message)

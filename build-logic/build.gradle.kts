@@ -17,6 +17,7 @@ dependencies {
     compileOnly("com.android.tools.build:gradle:${libs.versions.agp.get()}")
     compileOnly("org.jetbrains.kotlin:kotlin-gradle-plugin:${libs.versions.kotlin.get()}")
     compileOnly("androidx.room3:room3-gradle-plugin:${libs.versions.room.get()}")
+    implementation("com.vanniktech:gradle-maven-publish-plugin:0.37.0")
 }
 
 gradlePlugin {

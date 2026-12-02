@@ -15,7 +15,17 @@ import io.ktor.http.Url
 /** Authentication for the Cloud POP endpoint. Credentials are supplied by the host at startup. */
 sealed interface CloudCredentials {
     /** Exchange this key for a device token through /v1/pop/auth/token. */
-    data class ProvisionKey(val value: String) : CloudCredentials {
+    data class ProvisionKey(
+        val value: String,
+        val headerName: String
+    ) : CloudCredentials {
+        init {
+            require(headerName.isNotEmpty() && headerName.all { character ->
+                character in 'A'..'Z' || character in 'a'..'z' ||
+                    character in '0'..'9' || character in "!#$%&'*+-.^_`|~"
+            }) { "Provision key header name must be a valid HTTP field name" }
+        }
+
         override fun toString(): String = "ProvisionKey(<redacted>)"
     }
 
@@ -41,7 +51,8 @@ data class ProofOfPlayConfig(
     val deviceId: String,
     val appVersion: String,
     val cloud: CloudEndpoint? = null,
-    val local: LocalEndpoint? = null
+    val local: LocalEndpoint? = null,
+    val networkObserver: PopNetworkObserver? = null
 ) {
     init {
         require(deviceId.isNotBlank() && deviceId == deviceId.trim() && deviceId.length <= 128) {
@@ -64,6 +75,11 @@ data class ProofOfPlayConfig(
             require(secret.isNotBlank() && secret == secret.trim() &&
                 secret.none { character -> character.code < 32 || character.code == 127 }) {
                 "Cloud credential must be a non-blank value without control characters"
+            }
+            if (it.credentials is CloudCredentials.DeviceToken) {
+                require(isValidPopBearerToken(secret)) {
+                    "Cloud device token must use RFC 6750 Bearer token syntax"
+                }
             }
         }
         local?.let {
@@ -97,6 +113,17 @@ data class ProofOfPlayConfig(
 private fun CloudCredentials.secret(): String = when (this) {
     is CloudCredentials.ProvisionKey -> value
     is CloudCredentials.DeviceToken -> value
+}
+
+/** RFC 6750 section 2.1: one or more b64token characters, then optional '=' padding. */
+internal fun isValidPopBearerToken(value: String): Boolean {
+    val paddingStart = value.indexOf('=').let { if (it < 0) value.length else it }
+    return paddingStart > 0 &&
+        value.take(paddingStart).all { character ->
+            character in 'A'..'Z' || character in 'a'..'z' ||
+                character in '0'..'9' || character in "-._~+/"
+        } &&
+        value.drop(paddingStart).all { it == '=' }
 }
 
 private fun validateBaseUrl(value: String) {

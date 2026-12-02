@@ -7,12 +7,5 @@
 
 package com.apex.proofofplay.data.remote
 
-private const val MAX_POP_LOG_DETAIL_LENGTH = 160
-
-internal fun Throwable.safePopLogMessage(): String =
-    message
-        .orEmpty()
-        .replace('\n', ' ')
-        .replace('\r', ' ')
-        .take(MAX_POP_LOG_DETAIL_LENGTH)
-        .ifBlank { "unknown" }
+// Exception messages may contain URLs, headers, or response fragments.
+internal fun Throwable.safePopFailureType(): String = this::class.simpleName ?: "unknown"
