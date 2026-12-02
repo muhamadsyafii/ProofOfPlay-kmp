@@ -1,12 +1,38 @@
-# Proof of Play KMP
+<div align="center">
+  <h1>🎬 Proof of Play KMP</h1>
+  <p><strong>Reliable playback evidence for Android and desktop JVM.</strong></p>
+  <p>A headless Kotlin Multiplatform library that records and delivers Proof of Play (POP) events.</p>
+  <p>
+    <a href="https://central.sonatype.com/artifact/io.github.muhamadsyafii/proof-of-play/0.1.0"><img alt="Maven Central 0.1.0" src="https://img.shields.io/badge/Maven_Central-0.1.0-2563EB?style=flat-square"></a>
+    <a href="#platform-support"><img alt="Android API 24+" src="https://img.shields.io/badge/Android-API_24%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white"></a>
+    <a href="#platform-support"><img alt="Desktop JVM" src="https://img.shields.io/badge/Desktop-JVM-7C3AED?style=flat-square"></a>
+    <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-64748B?style=flat-square"></a>
+  </p>
+  <p>
+    <a href="#quick-start">🚀 Quick start</a> · <a href="#guides-by-project-type">📱 Platform guides</a> · <a href="#sample-previews">🖼️ Samples</a> · <a href="docs/MAVEN_CENTRAL.md">📦 Maven guide</a> · <a href="README.id.md">🇮🇩 Bahasa Indonesia</a>
+  </p>
+</div>
 
-**Language:** English | [Bahasa Indonesia](README.id.md)
+> [!NOTE]
+> **Public preview `0.1.0`** is available on Maven Central for Android and desktop JVM. JVM and Android builds and JVM tests passed during development, and the Local sample ran on a physical Android device. Production Cloud integration has not yet been verified.
 
-A headless Kotlin Multiplatform library for recording and delivering **Proof of Play (POP) V2**. It works with Android Kotlin and XML layouts, Jetpack Compose, Compose Multiplatform, and other Kotlin Multiplatform applications targeting Android or desktop JVM.
+<a id="quick-start"></a>
 
-> **Status:** Android and JVM implementations are available in `:proof-of-play`. JVM and Android builds and JVM tests have been run during development. The Local sample has also been exercised on a physical Android device. Maven Central publishing is configured, but no version has been released. The library has not been tested against a production server.
+## 🚀 Quick start
 
-## Features
+Add `mavenCentral()` to your dependency repositories. For an Android XML or Jetpack Compose app, add this to the app module:
+
+```kotlin
+dependencies {
+    implementation("io.github.muhamadsyafii:proof-of-play:0.1.0")
+}
+```
+
+Initialize once when the app process starts, then record playback `START` and `END` with the same client. CMP/KMP projects place the dependency in their Android/JVM source sets; see the [platform guides](#guides-by-project-type). The [Maven guide](docs/MAVEN_CENTRAL.md#install-from-maven-central) covers repository setup, and the [configuration guide](#getting-started) covers Cloud, Local, or both.
+
+<a id="features"></a>
+
+## ✨ Features
 
 - Record `START` and `END` events, playback end reasons, and actual duration.
 - Persist events and active sessions in Room/SQLite before upload. Sessions left open after process termination are closed with `PROCESS_RESTARTED` on the next initialization.
@@ -17,61 +43,33 @@ A headless Kotlin Multiplatform library for recording and delivering **Proof of 
 
 The library does not play media, determine when playback starts, or provide UI components. The host application reports events from its own player.
 
-## Platform support
+<a id="platform-support"></a>
 
-| Consumer | Library target | Status |
-| --- | --- | --- |
-| Android Kotlin + XML | Android | Supported through the regular Kotlin API |
-| Android + Jetpack Compose | Android | Supported through the same API |
-| Compose Multiplatform Android | Android | Supported |
-| Compose Multiplatform desktop | JVM | Supported |
-| KMP without shared UI | Android/JVM | Supported on those targets |
-| iOS, Web, other Native targets | — | No target or implementation yet |
+## 🧩 Platform support
+
+| Consumer                       | Library target | Status                                   |
+| ------------------------------ | -------------- | ---------------------------------------- |
+| Android Kotlin + XML           | Android        | Supported through the regular Kotlin API |
+| Android + Jetpack Compose      | Android        | Supported through the same API           |
+| Compose Multiplatform Android  | Android        | Supported                                |
+| Compose Multiplatform desktop  | JVM            | Supported                                |
+| KMP without shared UI          | Android/JVM    | Supported on those targets               |
+| iOS, Web, other Native targets | —              | No target or implementation yet          |
 
 Android configuration in this repository:
 
-| Setting | Value | Applies to | Meaning |
-| --- | --- | --- | --- |
-| `minSdk` | 24 | Library and sample apps | Lowest supported Android API level |
-| `compileSdk` | 36 | Library and sample apps | API level used for compilation; **not** the maximum device version |
-| `targetSdk` | 36 | Sample apps only | Android behavior target; consumers set their own value |
-| `maxSdkVersion` | Not set | Library and sample apps | No upper Android version limit declared in the manifest |
+| Setting         | Value   | Applies to              | Meaning                                                            |
+| --------------- | ------- | ----------------------- | ------------------------------------------------------------------ |
+| `minSdk`        | 24      | Library and sample apps | Lowest supported Android API level                                 |
+| `compileSdk`    | 36      | Library and sample apps | API level used for compilation; **not** the maximum device version |
+| `targetSdk`     | 36      | Sample apps only        | Android behavior target; consumers set their own value             |
+| `maxSdkVersion` | Not set | Library and sample apps | No upper Android version limit declared in the manifest            |
 
 The library has not been tested on every Android version newer than API 36; verify runtime compatibility on your target devices. The `:proof-of-play` module does not use Compose, so XML apps do not need Compose to use POP. Android and desktop consumers receive their respective KMP target artifacts.
 
-## Repository structure
+<a id="sample-previews"></a>
 
-```text
-ProofOfPlayKmp/
-├── README.md                # English documentation (default)
-├── README.id.md             # Indonesian documentation
-├── build-logic/             # convention plugin for the library build
-├── docs/MAVEN_CENTRAL.md    # dependency installation and publishing guide
-├── docs/MAVEN_CENTRAL.id.md # Indonesian Maven guide
-├── docs/media/              # sample screenshots and terminal preview
-├── gradle/                  # version catalog and Gradle wrapper
-├── androidApp/              # Android app generated by the KMP wizard
-├── desktopApp/              # desktop app generated by the KMP wizard
-├── shared/                  # shared Compose UI for the wizard apps
-├── proof-of-play/
-│   ├── build.gradle.kts     # applies com.apex.proofofplay.library
-│   ├── schemas/             # Room schemas tracked in Git
-│   └── src/
-│       ├── commonMain/      # API, outbox, transport, and delivery logic
-│       ├── androidMain/     # WorkManager, Android Room, OkHttp
-│       ├── jvmMain/         # desktop scheduler, JVM Room, CIO
-│       ├── commonTest/
-│       └── jvmTest/
-├── samples/android/        # Android Kotlin + XML sample and Local receiver
-├── samples/desktop/        # Linux/Windows JVM sample and Local receiver
-└── LICENSE                 # MIT
-```
-
-The library convention plugin lives in `build-logic`; versions and dependencies live in `gradle/libs.versions.toml`. `androidApp` and `desktopApp` use the UI in `shared`. These three wizard modules are separate from `proof-of-play`; the library does not depend on the samples or the DSS Player project. The wizard apps do not yet configure POP credentials or report playback events.
-
-Working POP examples are available in `:samples:android` and `:samples:desktop`. Both consume the local Maven artifact, run a temporary Local receiver, and exercise START/END without Cloud credentials. See the [Maven guide](docs/MAVEN_CENTRAL.md#run-the-android-linux-and-windows-samples) for commands.
-
-### Sample previews
+## 🖼️ Sample previews
 
 The Android Kotlin + XML sample records START and END, then shows the accepted event count and queue state. Its debug build opens Chucker to inspect the two Local API calls:
 
@@ -87,15 +85,19 @@ The desktop sample is a command-line program. This screenshot was captured from 
 
 ![Linux terminal running the POP desktop sample, showing an HTTP 202 response and an empty queue](docs/media/desktop-sample.png)
 
-## Maven installation and publishing
+<a id="maven-installation-and-publishing"></a>
 
-The [Maven guide](docs/MAVEN_CENTRAL.md) covers Maven Central installation, local Maven testing, and publishing. No public version is available for download yet.
+## 📦 Maven installation and publishing
 
-The [0.1.0 release notes](docs/releases/0.1.0.md) are available as a draft while the first publication is being prepared.
+The [Maven guide](docs/MAVEN_CENTRAL.md) covers installation of `io.github.muhamadsyafii:proof-of-play:0.1.0`, local Maven testing, and publishing future versions.
 
-## Getting started
+Read the [0.1.0 release notes](docs/releases/0.1.0.md).
 
-The `0.1.0-SNAPSHOT` dependencies in the platform examples below refer to a local Maven publication. For public releases, follow the [Maven installation guide](docs/MAVEN_CENTRAL.md#install-from-maven-central).
+<a id="getting-started"></a>
+
+## ⚙️ Getting started
+
+The platform examples below use the published `0.1.0` release. Add `mavenCentral()` to your dependency repositories as shown in the [Maven installation guide](docs/MAVEN_CENTRAL.md#install-from-maven-central).
 
 Flow: **prepare configuration → call `init` once when the app process starts → reuse the same client during playback**. Activities, fragments, composables, and player classes do not each need to call `init`. After Android recreates the process, `Application` initializes the library again.
 
@@ -103,13 +105,13 @@ Flow: **prepare configuration → call `init` once when the app process starts �
 
 `ProofOfPlayConfig` accepts:
 
-| Parameter | Required | Description |
-| --- | --- | --- |
-| `deviceId` | Yes | Device ID, 1–128 characters without surrounding spaces; used in the header and batch body |
-| `appVersion` | Yes | Host application version included in the batch payload |
-| `cloud` | At least one destination | `CloudEndpoint(baseUrl, credentials)`; HTTPS only |
-| `local` | At least one destination | `LocalEndpoint(baseUrl)`; loopback only, without a token |
-| `networkObserver` | No | Optional sanitized HTTP request/response events for diagnostics |
+| Parameter         | Required                 | Description                                                                               |
+| ----------------- | ------------------------ | ----------------------------------------------------------------------------------------- |
+| `deviceId`        | Yes                      | Device ID, 1–128 characters without surrounding spaces; used in the header and batch body |
+| `appVersion`      | Yes                      | Host application version included in the batch payload                                    |
+| `cloud`           | At least one destination | `CloudEndpoint(baseUrl, credentials)`; HTTPS only                                         |
+| `local`           | At least one destination | `LocalEndpoint(baseUrl)`; loopback only, without a token                                  |
+| `networkObserver` | No                       | Optional sanitized HTTP request/response events for diagnostics                           |
 
 Set at least one of `cloud` or `local`. `baseUrl` is the server base address; do not include `/v1/pop/batches` or `/v1/pop/auth/token`. URLs containing a query, fragment, or credentials are rejected.
 
@@ -198,15 +200,17 @@ val popConfig = ProofOfPlayConfig(
 
 How the three configurations differ:
 
-| Configuration | Authentication | Delivery destination | If delivery fails |
-| --- | --- | --- | --- |
-| Cloud only | Exchange a provision key for a device token, or supply a token directly | Cloud | The event remains in the Cloud queue for retry or is marked according to the server response |
-| Local only | No token | Same-device loopback server | The event remains in the Local queue for retry or is marked according to the server response |
-| Cloud and Local | Cloud uses a token; Local does not | Both receive a copy with the same `event_id` | Destination states are separate; one failure does not clear the other queue |
+| Configuration   | Authentication                                                          | Delivery destination                         | If delivery fails                                                                            |
+| --------------- | ----------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Cloud only      | Exchange a provision key for a device token, or supply a token directly | Cloud                                        | The event remains in the Cloud queue for retry or is marked according to the server response |
+| Local only      | No token                                                                | Same-device loopback server                  | The event remains in the Local queue for retry or is marked according to the server response |
+| Cloud and Local | Cloud uses a token; Local does not                                      | Both receive a copy with the same `event_id` | Destination states are separate; one failure does not clear the other queue                  |
 
 With `ProvisionKey`, the library sends `POST /v1/pop/auth/token` using the supplied `headerName` and `value`. The returned device token becomes the bearer token for `POST /v1/pop/batches`. `init` prepares storage and delivery scheduling; network requests may happen later as the queue drains. To check Cloud authentication early, call `pop.ensureProvisioned()` after `init`; results are `READY`, `RETRYABLE_FAILURE`, `REJECTED`, or `NOT_CONFIGURED`. Local-only configuration returns `READY` without a Cloud request.
 
-## Guides by project type
+<a id="guides-by-project-type"></a>
+
+## 📱 Guides by project type
 
 All project types use one of the `ProofOfPlayConfig` options above. They differ in where `init` is called and how `ProofOfPlayClient` is passed to the player.
 
@@ -214,6 +218,8 @@ All project types use one of the `ProofOfPlayConfig` options above. They differ 
 - [Android Jetpack Compose](#android-jetpack-compose)
 - [Compose Multiplatform (CMP)](#compose-multiplatform-cmp)
 - [Kotlin Multiplatform (KMP) without Compose UI](#kotlin-multiplatform-kmp-without-compose-ui)
+
+<a id="android-kotlin-with-xml-layouts"></a>
 
 ### Android Kotlin with XML layouts
 
@@ -260,6 +266,8 @@ lifecycleScope.launch {
 
 When playback ends, call `recordEnd(endInput)` with the same `playbackToken`. `popClient.await()` can fail if configuration or initialization fails; handle that in the host’s normal error flow. If URLs or credentials become available only after login or device activation, call `init` once after obtaining them. Do not use empty strings as placeholders. Do not call `shutdown()` from `Activity.onDestroy()`.
 
+<a id="android-jetpack-compose"></a>
+
 ### Android Jetpack Compose
 
 Use **the same Android initialization in `Application`** as the XML example. Compose needs no separate library configuration. Pass `popClient` from `Application` to a ViewModel or player layer, then report events from actual playback callbacks:
@@ -284,6 +292,8 @@ class PlayerViewModel(
 
 Provide `popClient` to the ViewModel through a factory or the host’s dependency injection. A composable calls ViewModel methods when the player reports START/END; do not call `init` inside a composable or record START merely because of recomposition. `viewModelScope` comes from AndroidX Lifecycle.
 
+<a id="compose-multiplatform-cmp"></a>
+
 ### Compose Multiplatform (CMP)
 
 For CMP projects targeting **only Android and desktop JVM**, add the library to the CMP module’s `commonMain` so shared code can use `ProofOfPlayClient`:
@@ -292,7 +302,7 @@ For CMP projects targeting **only Android and desktop JVM**, add the library to 
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("com.apex.proofofplay:proof-of-play:0.1.0-SNAPSHOT")
+            implementation("io.github.muhamadsyafii:proof-of-play:0.1.0")
         }
     }
 }
@@ -300,10 +310,10 @@ kotlin {
 
 Use the same Cloud/Local configuration and select the entry point for each platform:
 
-| CMP target | Initialization location | Entry point |
-| --- | --- | --- |
-| Android | Once per process from Android `Application`, as in the XML example | `AndroidProofOfPlay.init(context, config)` |
-| Desktop JVM | Once from a desktop startup coroutine | `DesktopProofOfPlay.init(baseDirectory, config)` |
+| CMP target  | Initialization location                                            | Entry point                                      |
+| ----------- | ------------------------------------------------------------------ | ------------------------------------------------ |
+| Android     | Once per process from Android `Application`, as in the XML example | `AndroidProofOfPlay.init(context, config)`       |
+| Desktop JVM | Once from a desktop startup coroutine                              | `DesktopProofOfPlay.init(baseDirectory, config)` |
 
 Desktop Local-only example; `baseDirectory` must be an absolute application-owned directory:
 
@@ -341,6 +351,8 @@ Retain the client while the app runs and call `pop.close()` when the desktop app
 
 Shared CMP code can receive `ProofOfPlayClient` from its Android/JVM host and call the same recording API. If the CMP project also targets iOS or Web, do not place this dependency in `commonMain` shared by all targets; the library has no variants for those targets. Add it to Android/JVM source sets and create a host abstraction where needed.
 
+<a id="kotlin-multiplatform-kmp-without-compose-ui"></a>
+
 ### Kotlin Multiplatform (KMP) without Compose UI
 
 KMP does not need Compose to use this library. For projects with **only Android and JVM targets**, add it to `commonMain` as shown in the CMP Gradle example. Shared recording logic can use the same `ProofOfPlayClient` on both targets. Each host still initializes its own client: `AndroidProofOfPlay.init()` in `androidMain` and `DesktopProofOfPlay.init()` in `jvmMain`.
@@ -359,10 +371,10 @@ The Android/JVM host creates `PlaybackReporter` after `init` completes and passe
 kotlin {
     sourceSets {
         androidMain.dependencies {
-            implementation("com.apex.proofofplay:proof-of-play:0.1.0-SNAPSHOT")
+            implementation("io.github.muhamadsyafii:proof-of-play:0.1.0")
         }
         jvmMain.dependencies {
-            implementation("com.apex.proofofplay:proof-of-play:0.1.0-SNAPSHOT")
+            implementation("io.github.muhamadsyafii:proof-of-play:0.1.0")
         }
     }
 }
@@ -370,7 +382,9 @@ kotlin {
 
 In this layout, library types are unavailable in `commonMain`; use host-owned models and interfaces to connect shared code to Android/JVM implementations. The library has no iOS, Web, or other Native target yet.
 
-## Recording playback
+<a id="recording-playback"></a>
+
+## 🎞️ Recording playback
 
 Player code uses the same API with XML or Compose:
 
@@ -417,13 +431,17 @@ snapshot.destinations.forEach { destination ->
 
 Call `close()` when a desktop app exits. On Android, call `AndroidProofOfPlay.shutdown()` only when intentionally stopping POP or changing its configuration; do not call it from `Activity.onDestroy()`. Closing preserves the outbox in device storage.
 
-## Delivery and storage
+<a id="delivery-and-storage"></a>
+
+## 🔄 Delivery and storage
 
 Payloads use `payload_version = 2`; `X-Device-Id` matches `device_id` in the body; endpoint paths are fixed. Cloud sends `Authorization: Bearer <token>`; Local sends no Authorization header. A destination batch leaves the outbox only after a `200`/`202` response with matching `batch_id` and `accepted` count. Temporary failures are retried, authentication failures are blocked, and invalid payloads are quarantined.
 
 The database lives in an application-owned directory, separated by a SHA-256 hash of `deviceId` so events from an old device identity are not sent as a new one. The library stores no credentials in POP tables. On Android, HTTP Local without TLS may require a cleartext traffic setting in the host app; the library does not change the host’s network policy.
 
-## Build and test
+<a id="build-and-test"></a>
+
+## 🧪 Build and test
 
 Use a JDK and Android SDK compatible with `gradle/libs.versions.toml` (currently Kotlin 2.3.20, Gradle 9.1.0, AGP 9.0.1, and `compileSdk 36`). The Gradle wrapper is included. Consumer apps need a Kotlin compiler that can read Kotlin 2.3 metadata; verify compatibility with the app’s Kotlin version.
 
@@ -435,9 +453,45 @@ Use a JDK and Android SDK compatible with `gradle/libs.versions.toml` (currently
 ./gradlew :desktopApp:classes
 ```
 
-On Windows, use `gradlew.bat`. JVM tests cover the outbox, payload mapping, transport, authentication, and integration with a local loopback server. The Android Local sample was tested on a physical device; delivery to a production Cloud server still needs verification before release.
+On Windows, use `gradlew.bat`. JVM tests cover the outbox, payload mapping, transport, authentication, and integration with a local loopback server. The Android Local sample was tested on a physical device; delivery to a production Cloud server still needs verification before production use.
 
-## Security and limitations
+<a id="repository-structure"></a>
+
+## 🗂️ Repository structure
+
+```text
+ProofOfPlayKmp/
+├── README.md                # English documentation (default)
+├── README.id.md             # Indonesian documentation
+├── build-logic/             # convention plugin for the library build
+├── docs/MAVEN_CENTRAL.md    # dependency installation and publishing guide
+├── docs/MAVEN_CENTRAL.id.md # Indonesian Maven guide
+├── docs/media/              # sample screenshots and terminal preview
+├── gradle/                  # version catalog and Gradle wrapper
+├── androidApp/              # Android app generated by the KMP wizard
+├── desktopApp/              # desktop app generated by the KMP wizard
+├── shared/                  # shared Compose UI for the wizard apps
+├── proof-of-play/
+│   ├── build.gradle.kts     # applies com.apex.proofofplay.library
+│   ├── schemas/             # Room schemas tracked in Git
+│   └── src/
+│       ├── commonMain/      # API, outbox, transport, and delivery logic
+│       ├── androidMain/     # WorkManager, Android Room, OkHttp
+│       ├── jvmMain/         # desktop scheduler, JVM Room, CIO
+│       ├── commonTest/
+│       └── jvmTest/
+├── samples/android/        # Android Kotlin + XML sample and Local receiver
+├── samples/desktop/        # Linux/Windows JVM sample and Local receiver
+└── LICENSE                 # MIT
+```
+
+The library convention plugin lives in `build-logic`; versions and dependencies live in `gradle/libs.versions.toml`. `androidApp` and `desktopApp` use the UI in `shared`. These three wizard modules are separate from `proof-of-play`; the library does not depend on the samples or the DSS Player project. The wizard apps do not yet configure POP credentials or report playback events.
+
+Working POP examples are available in `:samples:android` and `:samples:desktop`. Both consume the local Maven artifact, run a temporary Local receiver, and exercise START/END without Cloud credentials. See the [Maven guide](docs/MAVEN_CENTRAL.md#run-the-android-linux-and-windows-samples) for commands.
+
+<a id="security-and-limitations"></a>
+
+## 🔐 Security and limitations
 
 - Do not put production provision keys or tokens in source, documentation, logs, or committed files. A provision key supplied to a client app can still be extracted from its process or binary; the server should limit provisioning privileges and rate.
 - With `ProvisionKey`, Cloud obtains a device token before the first batch and retries provisioning after a batch returns HTTP 401. No token expiry time is returned by the current contract, so expiry is detected through 401 rather than proactively.
@@ -448,6 +502,8 @@ On Windows, use `gradlew.bat`. JVM tests cover the outbox, payload mapping, tran
 - The library does not provide a UI to inspect or recover quarantined batches. Their status is available through `queueSnapshot()`.
 - The POP V2 contract and production server integration still need end-to-end verification before a stable release.
 
-## License
+<a id="license"></a>
+
+## 📄 License
 
 MIT. See [LICENSE](LICENSE). Source headers identify Muhamad Syafii as copyright holder and include `SPDX-License-Identifier: MIT`.
