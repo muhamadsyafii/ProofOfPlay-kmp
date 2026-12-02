@@ -2,7 +2,7 @@
 
 **Bahasa:** [English](MAVEN_CENTRAL.md) | Bahasa Indonesia · [README utama](../README.id.md)
 
-Panduan ini menjelaskan cara memasang Proof of Play KMP dari Maven Central, mencoba artefak melalui Maven lokal, dan menyiapkan rilis. Library belum diterbitkan ke Maven Central; koordinat rilis di bawah baru dapat digunakan setelah rilis pertama tersedia.
+Panduan ini menjelaskan cara memasang Proof of Play KMP dari Maven Central, mencoba artefak melalui Maven lokal, dan menerbitkan versi berikutnya. Versi `0.1.0` sudah tersedia di Maven Central.
 
 ## Instalasi dari Maven Central
 
@@ -21,11 +21,11 @@ Tambahkan dependency pada modul aplikasi Android XML/Jetpack Compose, atau pada 
 
 ```kotlin
 dependencies {
-    implementation("io.github.muhamadsyafii:proof-of-play:<versi-rilis>")
+    implementation("io.github.muhamadsyafii:proof-of-play:0.1.0")
 }
 ```
 
-Ganti `<versi-rilis>` dengan versi yang sudah terbit. Koordinat `io.github.muhamadsyafii` adalah **rencana** rilis melalui namespace GitHub dan harus dipastikan terverifikasi di akun Central Portal. Jika namespace yang akhirnya dipakai berbeda, gunakan koordinat yang diumumkan pada rilis. **Belum ada nomor versi publik yang bisa diunduh saat ini.** Pengguna Maven Central tidak memerlukan `mavenLocal()`.
+`io.github.muhamadsyafii` adalah Maven group yang sudah diterbitkan. Pengguna Maven Central tidak memerlukan `mavenLocal()`. Package API Kotlin tetap `com.apex.proofofplay`.
 
 ## Instalasi untuk uji lokal
 
@@ -57,7 +57,7 @@ Pada aplikasi Android XML/Jetpack Compose, dependency dipasang di modul aplikasi
 
 ### Uji contoh Android, Linux, dan Windows
 
-Kedua modul contoh memakai koordinat Maven rencana rilis dari `mavenLocal()`, bukan dependency project langsung. Mereka membuat server POP Local pada `127.0.0.1` dengan port acak. Tidak perlu token Cloud atau server eksternal.
+Kedua modul contoh memakai koordinat rilis publik, dengan `mavenLocal()` didahulukan jika ada salinan lokal yang sudah dipasang. Mereka membuat server POP Local pada `127.0.0.1` dengan port acak. Tidak perlu token Cloud atau server eksternal.
 
 Contoh desktop mencetak trace HTTP POP yang disanitasi ke konsol. Contoh Android debug memasang [Chucker](https://github.com/ChuckerTeam/chucker) pada klien OkHttp internal library; tekan **Open Chucker** untuk melihat request dan response yang sebenarnya. Dashboard juga menampilkan ringkasan trace yang disanitasi. Chucker hanya menjadi dependency aplikasi contoh, bukan library POP yang diterbitkan. Varian Android release memakai artefak no-op Chucker.
 
@@ -94,15 +94,15 @@ Untuk Android, setelah publikasi lokal di atas, sambungkan perangkat atau jalank
 
 Di Windows gunakan `gradlew.bat :samples:android:installDebug`. Buka **POP Android Sample**, tekan **Start playback**, lalu **End playback**. Dashboard menampilkan event yang diterima dan yang masih tertunda; **Refresh delivery status** memperbarui angkanya. Tekan **Open Chucker** untuk melihat transaksi `POST /v1/pop/batches`. Aplikasi ini memulai penerima Local di proses Android sendiri, sehingga alamat `127.0.0.1` mengarah ke perangkat/emulator itu sendiri. Contoh Android mengaktifkan cleartext untuk pengujian loopback; aplikasi produksi menetapkan kebijakan jaringannya sendiri. Notifikasi Chucker bersifat opsional dan di Android 13+ mungkin perlu izin notifikasi; tombol dalam aplikasi membuka UI secara langsung.
 
-## Publikasi ke Maven Central
+## Publikasi versi berikutnya ke Maven Central
 
 Hanya modul `:proof-of-play` yang dipublikasikan. `androidApp`, `desktopApp`, `shared`, `:samples:android`, dan `:samples:desktop` tidak ikut diterbitkan. Konfigurasi ada di convention plugin `build-logic`, menggunakan plugin Maven Publish dari Vanniktech untuk menghasilkan metadata KMP, AAR Android, JAR JVM, sources, Javadoc, POM, dan tanda tangan rilis. Javadoc JAR yang dihasilkan saat ini masih kosong.
 
-Sebelum rilis pertama:
+Sebelum menerbitkan versi berikutnya:
 
-1. Buat akun di [Central Portal](https://central.sonatype.com/) dan pastikan namespace `io.github.muhamadsyafii` terverifikasi untuk akun GitHub Anda. Central biasanya menyediakan namespace `io.github.<username>` saat mendaftar melalui GitHub. Nilai `com.apex.proofofplay` yang digunakan untuk uji lokal tidak otomatis memberi hak publikasi ke Central; namespace `com.apex...` memerlukan bukti kepemilikan domain terkait. Package Kotlin `com.apex.proofofplay` tetap dapat dipakai meski Maven group berbeda.
-2. Buat **user token** Central Portal dan kunci GPG untuk menandatangani artefak. Publikasikan *public key* sesuai petunjuk Central. Simpan token serta *private key* di luar repository.
-3. Tetapkan versi rilis, misalnya `0.1.0`, tanpa akhiran `-SNAPSHOT`. Periksa hasil build dan POM sebelum mengunggah.
+1. Pastikan `io.github.muhamadsyafii` masih terverifikasi di [Central Portal](https://central.sonatype.com/) dan user token Portal masih aktif.
+2. Simpan private key GPG dan user token Portal di luar repository. Public key untuk `0.1.0` sudah didistribusikan; publikasikan public key baru jika kunci penandatanganan berubah.
+3. Tetapkan versi baru tanpa akhiran `-SNAPSHOT`. Versi yang sudah diterbitkan tidak bisa diubah; jangan unggah `0.1.0` lagi. Periksa hasil build dan POM sebelum mengunggah.
 
 Sediakan credential sebagai environment variable Gradle pada sesi terminal yang aman:
 
@@ -118,15 +118,15 @@ Alternatifnya, simpan nilai tersebut di `~/.gradle/gradle.properties` milik peng
 Verifikasi artefak pada Maven lokal terlebih dahulu:
 
 ```bash
-./gradlew :proof-of-play:jvmTest :proof-of-play:publishToMavenLocal -PpopGroup=io.github.muhamadsyafii -PpopVersion=0.1.0
+./gradlew :proof-of-play:jvmTest :proof-of-play:publishToMavenLocal -PpopGroup=io.github.muhamadsyafii -PpopVersion=X.Y.Z
 ```
 
 Setelah namespace, credential, dan artefak siap, unggah **hanya** modul library ke Central Portal:
 
 ```bash
-./gradlew :proof-of-play:publishToMavenCentral -PpopGroup=io.github.muhamadsyafii -PpopVersion=0.1.0 --no-configuration-cache
+./gradlew :proof-of-play:publishToMavenCentral -PpopGroup=io.github.muhamadsyafii -PpopVersion=X.Y.Z --no-configuration-cache
 ```
 
-Perintah itu mengunggah deployment untuk divalidasi; publikasi final dilakukan secara manual dari halaman **Deployments** di Central Portal. Setelah statusnya published dan artefak bisa diunduh melalui `mavenCentral()`, buat tag Git yang sesuai dan umumkan koordinat rilis. Jika namespace terverifikasi berbeda, ganti nilai `-PpopGroup` pada kedua perintah dan dependency pemakai.
+Ganti `X.Y.Z` dengan versi baru di kedua perintah. Perintah upload membuat deployment untuk divalidasi; publikasi final dilakukan secara manual dari halaman **Deployments** di Central Portal. Setelah statusnya published dan artefak bisa diunduh melalui `mavenCentral()`, buat tag Git yang sesuai dan umumkan koordinat rilis.
 
 Referensi: [persyaratan Maven Central](https://central.sonatype.org/publish/requirements/), [verifikasi namespace](https://central.sonatype.org/register/namespace/), dan [panduan plugin publikasi](https://vanniktech.github.io/gradle-maven-publish-plugin/central/).
