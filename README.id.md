@@ -91,6 +91,8 @@ Sample desktop adalah program terminal. Tangkapan layar ini diambil dari launche
 
 Panduan instalasi dari Maven Central, uji dengan Maven lokal, dan langkah publikasi tersedia di [docs/MAVEN_CENTRAL.id.md](docs/MAVEN_CENTRAL.id.md). Belum ada versi publik yang dapat diunduh.
 
+[Catatan rilis 0.1.0](docs/releases/0.1.0.id.md) tersedia sebagai draf selama publikasi pertama disiapkan.
+
 ## Mulai menggunakan library
 
 Contoh dependency `0.1.0-SNAPSHOT` pada bagian platform di bawah memakai hasil publikasi lokal. Untuk rilis publik, ikuti [panduan instalasi Maven](docs/MAVEN_CENTRAL.id.md#instalasi-dari-maven-central).
