@@ -91,6 +91,8 @@ The desktop sample is a command-line program. This screenshot was captured from 
 
 The [Maven guide](docs/MAVEN_CENTRAL.md) covers Maven Central installation, local Maven testing, and publishing. No public version is available for download yet.
 
+The [0.1.0 release notes](docs/releases/0.1.0.md) are available as a draft while the first publication is being prepared.
+
 ## Getting started
 
 The `0.1.0-SNAPSHOT` dependencies in the platform examples below refer to a local Maven publication. For public releases, follow the [Maven installation guide](docs/MAVEN_CENTRAL.md#install-from-maven-central).
